@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="robots" content="noindex">
+    <title>Buscador de carátulas y NNyA</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+
+    <!-- Firebase (compat): solo se necesita Firestore -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+    <style>
+*{margin:0;padding:0;box-sizing:border-box}
+[hidden]{display:none!important}
+:root{--font:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--ink:#0b1f3a;--mut:#56657c;--bd:#e2e8f0;--bg:#eef1f6;--stage:#f5f7fb;--card:#fff;--ac:#2563eb;--on-ac:#fff;--rb:#fee2e2;--rf:#991b1b;--yb:#fdf0e3;--yf:#8a4108;--gb:#dcfce7;--gf:#065f46;--ib:#e9eef9;--if:#1e3a8a;--mark:#fde68a;--markf:#0b1f3a;--sh:0 1px 2px rgba(15,23,42,.04),0 20px 40px -24px rgba(15,23,42,.14);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#e6eeff;--mut:#93a7cb;--bd:#1f3560;--bg:#071225;--stage:#0b1a33;--card:#0f213f;--ac:#60a5fa;--on-ac:#071225;--rb:#3b1a22;--rf:#fecaca;--yb:#3a2f12;--yf:#fde68a;--gb:#0f3a2c;--gf:#a7f3d0;--ib:#15335f;--if:#bfdbfe;--mark:#7a5d0a;--markf:#fff7d6;--sh:0 20px 40px -24px rgba(0,0,0,.6);color-scheme:dark}}
+:root[data-theme="dark"]{--ink:#e6eeff;--mut:#93a7cb;--bd:#1f3560;--bg:#071225;--stage:#0b1a33;--card:#0f213f;--ac:#60a5fa;--on-ac:#071225;--rb:#3b1a22;--rf:#fecaca;--yb:#3a2f12;--yf:#fde68a;--gb:#0f3a2c;--gf:#a7f3d0;--ib:#15335f;--if:#bfdbfe;--mark:#7a5d0a;--markf:#fff7d6;--sh:0 20px 40px -24px rgba(0,0,0,.6);color-scheme:dark}
+
+html{scroll-padding-top:calc(76px + env(safe-area-inset-top,0px))}
+body{font:15px/1.5 var(--font);background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;padding-bottom:env(safe-area-inset-bottom,0px)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+button{font-family:inherit}
+button:focus-visible,a:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
+
+/* ----- cabecera (misma línea que tabla.html) ----- */
+.header{position:sticky;top:0;z-index:50;padding:14px 24px;padding-top:calc(14px + env(safe-area-inset-top,0px));background:color-mix(in srgb,var(--bg) 84%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--bd)}
+.header-in{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:.8rem}
+.logo-ic{display:inline-flex;align-items:center;justify-content:center;flex:none;width:2.3rem;height:2.3rem;border-radius:.7rem;color:var(--on-ac);background:var(--ac)}
+.logo-ic svg{width:1.15rem;height:1.15rem}
+h1{font-size:1.2rem;font-weight:800;letter-spacing:-.03em;line-height:1.15}
+.logo-sub{font-size:.78rem;color:var(--mut);font-weight:500}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 24px 40px}
+
+/* ----- panel de búsqueda ----- */
+.panel{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:20px;box-shadow:var(--sh);margin-bottom:18px}
+.lbl{display:block;font-size:.84rem;font-weight:700;margin-bottom:8px}
+.searchbox{position:relative}
+.searchbox .ic{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--mut);pointer-events:none}
+#q{width:100%;height:54px;padding:0 50px;border:1.5px solid var(--bd);border-radius:16px;background:var(--stage);color:var(--ink);font:500 1.05rem var(--font);transition:border-color .2s,box-shadow .2s,background-color .2s}
+#q::placeholder{color:var(--mut);opacity:.85}
+#q:focus{outline:0;border-color:var(--ac);background:var(--card);box-shadow:0 0 0 4px color-mix(in srgb,var(--ac) 16%,transparent)}
+.clear{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:0;background:transparent;color:var(--mut);cursor:pointer;display:grid;place-items:center}
+.clear:hover{background:var(--bd);color:var(--ink)}
+.clear svg{width:16px;height:16px}
+.hint{margin-top:8px;font-size:.8rem;color:var(--mut)}
+
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:14px 26px;margin-top:18px}
+.ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ctl-lbl{font-size:.84rem;font-weight:600;color:var(--mut)}
+.seg{display:inline-flex;gap:2px;padding:3px;background:var(--stage);border:1px solid var(--bd);border-radius:12px}
+.seg label{position:relative;display:block}
+.seg input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
+.seg span{display:block;padding:7px 14px;border-radius:9px;font-size:.84rem;font-weight:600;color:var(--mut);white-space:nowrap;transition:background-color .2s,color .2s}
+.seg small{font-size:.78rem;font-weight:700;margin-left:4px;opacity:.8}
+.seg input:checked + span{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(15,23,42,.14),0 0 0 1px var(--bd)}
+.seg input:focus-visible + span{outline:2px solid var(--ac);outline-offset:2px}
+.switch{position:relative;display:inline-flex;align-items:center;gap:.6rem;font-size:.86rem;font-weight:600;cursor:pointer}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;inset:0;margin:0;cursor:pointer}
+.track{position:relative;width:38px;height:22px;border-radius:999px;background:var(--bd);transition:background-color .2s;flex:none}
+.track::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .2s}
+.switch input:checked + .track{background:var(--ac)}
+.switch input:checked + .track::after{transform:translateX(16px)}
+.switch input:focus-visible + .track{outline:2px solid var(--ac);outline-offset:2px}
+
+.status{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin-top:18px;padding-top:14px;border-top:1px solid var(--bd);font-size:.82rem;color:var(--mut)}
+.st{display:inline-flex;align-items:center;gap:7px}
+.st b{color:var(--ink);font-weight:700}
+.dot{width:9px;height:9px;border-radius:50%;background:#f59e0b;flex:none}
+.st-listo .dot{background:#10b981}.st-error .dot{background:#dc2626}
+.status .push{margin-left:auto;display:flex;align-items:center;gap:12px}
+.link-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bd);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;font-size:.8rem;font-weight:600;cursor:pointer;transition:border-color .2s,color .2s}
+.link-btn:hover:not(:disabled){border-color:var(--ac);color:var(--ac)}
+.link-btn:disabled{opacity:.5;cursor:default}
+.link-btn svg{width:14px;height:14px}
+.link-btn.prim{min-height:40px;padding:0 18px;font-size:.86rem;background:var(--ac);border-color:var(--ac);color:var(--on-ac)}
+.link-btn.prim:hover:not(:disabled){color:var(--on-ac);filter:brightness(1.1)}
+.link-btn.prim svg{width:16px;height:16px}
+
+.alert{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:14px;padding:12px 16px;border-radius:14px;background:var(--rb);color:var(--rf);font-size:.86rem;font-weight:500}
+.alert .link-btn{margin-left:auto;background:transparent;border-color:currentColor;color:inherit}
+
+/* ----- resultados ----- */
+.res-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 20px;margin:4px 2px 12px;scroll-margin-top:84px}
+h2{font-size:1.15rem;font-weight:800;letter-spacing:-.025em;line-height:1.3}
+.sub{font-size:.84rem;color:var(--mut)}
+.res-acc{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.table-card{background:var(--card);border:1px solid var(--bd);border-radius:20px;overflow:hidden;box-shadow:var(--sh)}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:.76rem;font-weight:700;color:var(--mut);padding:13px 14px;background:var(--stage);border-bottom:1px solid var(--bd);white-space:nowrap}
+td{padding:13px 14px;border-bottom:1px solid var(--bd);font-size:.88rem;vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:color-mix(in srgb,var(--ac) 5%,transparent)}
+.num{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.car{min-width:280px;font-weight:600;line-height:1.45}
+.nd{color:var(--mut)}
+mark{background:var(--mark);color:var(--markf);border-radius:4px;padding:0 2px}
+.nota-sep{display:inline-block;margin:6px 0 0;padding:2px 10px;border-radius:999px;border:1px solid var(--bd);background:var(--stage);color:var(--mut);font-size:.72rem;font-weight:600}
+.tag,.pill{display:inline-block;padding:3px 11px;border-radius:999px;font-size:.76rem;font-weight:700;white-space:nowrap}
+.tag-activos{background:var(--ib);color:var(--if)}
+.tag-historicos{background:var(--yb);color:var(--yf)}
+.p-azul{background:var(--ib);color:var(--if)}.p-verde{background:var(--gb);color:var(--gf)}.p-ambar{background:var(--yb);color:var(--yf)}.p-gris{background:var(--stage);color:var(--mut);border:1px solid var(--bd)}
+
+.nn{margin-top:8px;border:1px solid var(--bd);border-radius:12px;background:var(--stage);font-weight:400;font-size:.84rem;line-height:1.5}
+.nn summary{cursor:pointer;padding:8px 12px;list-style:none;color:var(--ink)}
+.nn summary::-webkit-details-marker{display:none}
+.nn summary::after{content:" ▾";color:var(--mut)}
+.nn[open] summary::after{content:" ▴"}
+.nn[open] .nn-frag{display:none}
+.nn[open] .nn-l{display:inline}
+.nn-l{display:block;font-size:.72rem;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
+.nn-full{padding:0 12px 10px;white-space:pre-wrap;word-break:break-word}
+
+/* ----- paginación ----- */
+.pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding:14px 16px;background:var(--stage);border-top:1px solid var(--bd)}
+.pager-info{font-size:.84rem;color:var(--mut)}.pager-info b{color:var(--ink)}
+.pager-nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.pg{min-width:38px;height:38px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--ink);font:600 .86rem var(--font);cursor:pointer;transition:border-color .2s,color .2s}
+.pg svg{width:16px;height:16px}
+.pg:hover:not(:disabled):not([aria-current]){border-color:var(--ac);color:var(--ac)}
+.pg[aria-current="page"]{background:var(--ac);border-color:var(--ac);color:var(--on-ac);cursor:default}
+.pg:disabled{opacity:.4;cursor:default}
+.gap{display:inline-flex;align-items:center;justify-content:center;min-width:22px;color:var(--mut)}
+
+/* ----- estados vacíos / carga ----- */
+.vacio{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:44px 20px;background:var(--card);border:1px dashed var(--bd);border-radius:20px}
+.vacio h2{max-width:34ch}
+.vacio p{max-width:62ch;color:var(--mut);font-size:.9rem}
+.vacio .ej-btn{border:1px solid var(--bd);background:var(--stage);color:var(--ink);border-radius:999px;padding:5px 13px;font-size:.84rem;font-weight:600;cursor:pointer;transition:border-color .2s,color .2s}
+.vacio .ej-btn:hover{border-color:var(--ac);color:var(--ac)}
+.spinner{width:24px;height:24px;border-radius:50%;border:3px solid var(--bd);border-top-color:var(--ac);animation:giro .8s linear infinite}
+@keyframes giro{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
+
+/* ----- impresión: solo se imprime el informe cuando se usa el botón «Imprimir» ----- */
+#printArea{display:none}
+@page{size:A4 landscape;margin:12mm}
+@media print{
+  body.imprimiendo{background:#fff!important}
+  body.imprimiendo > *:not(#printArea){display:none!important}
+  body.imprimiendo #printArea{display:block;color:#000;font:10pt/1.35 Arial,Helvetica,sans-serif}
+  #printArea h1{font-size:15pt;font-weight:700;letter-spacing:0;margin:0 0 6px}
+  #printArea .meta{margin:0 0 10px;font-size:9.5pt}
+  #printArea .meta p{margin:1px 0}
+  #printArea .aviso{margin:6px 0;padding:4px 8px;border:1px solid #000;font-weight:700}
+  #printArea table{width:100%;border-collapse:collapse}
+  #printArea thead{display:table-header-group}
+  #printArea tr{break-inside:avoid;page-break-inside:avoid}
+  #printArea th{text-align:left;padding:4px 6px;border:1px solid #888;background:#e6e9ef;color:#000;font-size:8.5pt;white-space:normal;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #printArea td{padding:4px 6px;border:1px solid #bbb;background:none;color:#000;font-size:9pt;vertical-align:top;text-align:left}
+  #printArea td::before{content:none}
+  #printArea mark{background:#ffe58a;color:#000;font-weight:700;padding:0 1px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #printArea .n{white-space:nowrap;font-weight:700}
+}
+
+/* ----- móvil: cada fila pasa a ser una tarjeta ----- */
+@media (max-width:760px){
+  .header{padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top,0px))}
+  .wrap{padding:14px 14px 32px}
+  .panel{padding:16px;border-radius:18px}
+  .status .push{margin-left:0;width:100%}
+  thead{position:absolute;left:-9999px}
+  table,tbody,tr,td{display:block;width:100%}
+  tr{padding:14px 16px;border-bottom:1px solid var(--bd)}
+  tbody tr:last-child{border-bottom:0}
+  td,tbody tr:hover td{border:0;background:none}
+  td{display:flex;justify-content:space-between;gap:14px;padding:3px 0;text-align:right}
+  td::before{content:attr(data-label);flex:none;font-size:.76rem;font-weight:600;color:var(--mut);text-align:left;padding-top:2px}
+  td.car{display:block;min-width:0;text-align:left;font-size:.96rem;padding:0 0 8px}
+  td.car::before{display:none}
+  .pager{justify-content:center;padding:12px}
+  .pager-nav{gap:4px}
+  .pg{min-width:32px;padding:0 6px}
+  .pg-borde{display:none}
+}
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-in">
+            <span class="logo-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+            <div>
+                <h1>Buscador de carátulas y NNyA</h1>
+                <div class="logo-sub">Expedientes activos e históricos</div>
+            </div>
+        </div>
+    </header>
+
+    <main class="wrap">
+        <section class="panel" aria-label="Búsqueda">
+            <label class="lbl" for="q">Apellido y nombre</label>
+            <div class="searchbox">
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <input id="q" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Busca por apellido o por nombre" aria-describedby="hint">
+                <button type="button" id="clear" class="clear" aria-label="Borrar búsqueda" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+            </div>
+            <p class="hint" id="hint">Todas las palabras deben figurar en la carátula, en cualquier orden. No importan mayúsculas ni acentos.</p>
+
+            <div class="controls">
+                <div class="ctl">
+                    <span class="ctl-lbl" id="lblBase">Buscar en</span>
+                    <div class="seg" role="radiogroup" aria-labelledby="lblBase">
+                        <label><input type="radio" name="base" value="ambas" checked><span>Ambas bases</span></label>
+                        <label><input type="radio" name="base" value="activos"><span>Activos</span></label>
+                        <label><input type="radio" name="base" value="historicos"><span>Históricos</span></label>
+                    </div>
+                </div>
+                <div class="ctl">
+                    <span class="ctl-lbl" id="lblCampo">Buscar por</span>
+                    <div class="seg" role="radiogroup" aria-labelledby="lblCampo">
+                        <label><input type="radio" name="campo" value="caratula" checked><span>Carátula</span></label>
+                        <label><input type="radio" name="campo" value="nnya"><span>Datos de NNyA</span></label>
+                        <label><input type="radio" name="campo" value="ambos"><span>Ambos</span></label>
+                    </div>
+                </div>
+                <label class="switch" title="Si está activado, «Ana» no encuentra «Analía»">
+                    <input type="checkbox" id="exacto">
+                    <span class="track" aria-hidden="true"></span>
+                    Palabra completa
+                </label>
+            </div>
+
+            <div class="status" id="status" role="status"></div>
+        </section>
+
+        <div id="avisos"></div>
+
+        <section aria-labelledby="resTitulo">
+            <div class="res-head" id="resHead" hidden>
+                <div>
+                    <h2 id="resTitulo" aria-live="polite"></h2>
+                    <p class="sub" id="resDetalle"></p>
+                </div>
+                <div class="res-acc">
+                    <div class="seg" id="segProx" role="radiogroup" aria-label="Qué coincidencias mostrar" hidden>
+                        <label><input type="radio" name="prox" value="todos" checked><span>Todos<small id="cntTodos"></small></span></label>
+                        <label><input type="radio" name="prox" value="juntos"><span>Nombre junto<small id="cntJuntos"></small></span></label>
+                    </div>
+                    <button type="button" class="link-btn prim" id="btnImprimir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg>Imprimir</button>
+                </div>
+            </div>
+
+            <div class="table-card" id="tablaCard" hidden>
+                <div class="table-wrap">
+                    <table>
+                        <caption class="sr-only">Expedientes cuya carátula o datos de NNyA contienen las palabras buscadas</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Base</th>
+                                <th scope="col">N° expediente</th>
+                                <th scope="col">Carátula</th>
+                                <th scope="col">Tipo de proceso</th>
+                                <th scope="col">Juzgado</th>
+                                <th scope="col">Empleado asignado</th>
+                                <th scope="col">Estado</th>
+                                <th scope="col">Registro</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody"></tbody>
+                    </table>
+                </div>
+                <nav class="pager" id="pager" aria-label="Paginación de resultados"></nav>
+            </div>
+
+            <div id="estadoBox"></div>
+        </section>
+    </main>
+
+    <div id="printArea" aria-hidden="true"></div>
+
+    <script>
+        // ============================================================
+        //  CONFIGURACIÓN FIREBASE (las mismas bases que usa tabla.html)
+        // ============================================================
+        const BASES = {
+            activos: {
+                nombre: "Activos", etiqueta: "Activo",
+                config: {
+                    apiKey: "AIzaSyBevCwkh4iOWVqhp3gG2ae1eCUMkFpnr6I",
+                    authDomain: "causas-2defensoria.firebaseapp.com",
+                    projectId: "causas-2defensoria",
+                    storageBucket: "causas-2defensoria.firebasestorage.app",
+                    messagingSenderId: "663905632804",
+                    appId: "1:663905632804:web:4f686a88004dc642ad0eb1"
+                }
+            },
+            historicos: {
+                nombre: "Históricos", etiqueta: "Histórico",
+                config: {
+                    apiKey: "AIzaSyBt6X0u0BpiNPcV2SNPrN-spCmjl2AhZaA",
+                    authDomain: "causas-defensoria.firebaseapp.com",
+                    projectId: "causas-defensoria",
+                    storageBucket: "causas-defensoria.appspot.com",
+                    messagingSenderId: "186064671470",
+                    appId: "1:186064671470:web:b58bae5eadbe6e469f19ff"
+                }
+            }
+        };
+        const COLECCION = "causas";
+        const POR_PAGINA = 10;   // registros por página
+        const LOTE = 1000;       // documentos que se leen por consulta
+
+        /* <logica> */
+        // ============================================================
+        //  LÓGICA DE BÚSQUEDA (pura, sin DOM)
+        // ============================================================
+        const quitarAcentos = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const norm = s => quitarAcentos(String(s).toLowerCase());
+        const RE_PALABRA = /[\p{L}\p{M}\p{N}]+/gu;
+        const palabras = texto => (String(texto).match(RE_PALABRA) || []).map(norm);
+
+        // Separadores entre partes de una carátula: "C/", "S/", "contra", "sobre", "vs", ";", "&", " - ", " y "
+        // (la coma NO separa: "PEREZ, MONICA" es una sola persona)
+        const RE_SEP = /(?:^|\s)[cs]\s*\.?\s*\/|\bcontra\b|\bsobre\b|\bvs\b\.?|[;|&]|\s[-–—]\s|\s+y\s+/gi;
+        const segmentar = raw => String(raw).split(RE_SEP).map(palabras).filter(w => w.length);
+        // Datos de NNyA: texto libre; además de los separadores de carátula, cada renglón es una parte
+        const RE_SEP_N = new RegExp(RE_SEP.source + "|[\\r\\n]+", "gi");
+        const segmentarN = raw => String(raw).split(RE_SEP_N).map(palabras).filter(w => w.length);
+
+        // Palabras buscadas, normalizadas y sin repetir
+        function tokensDe(q) {
+            const vistos = new Set();
+            return palabras(q).filter(t => !vistos.has(t) && vistos.add(t));
+        }
+
+        const coincide = (palabra, token, exacto) => exacto ? palabra === token : palabra.startsWith(token);
+
+        // Devuelve null si la carátula no contiene TODAS las palabras buscadas.
+        // Si las contiene, indica si figuran "juntas" (misma parte de la carátula y cerca una de otra),
+        // que es lo que distingue "PEREZ, MONICA" de "PEREZ JUAN C/ GOMEZ MONICA".
+        function evaluarCampo(segs, flat, tokens, exacto) {
+            for (const t of tokens) if (!flat.some(w => coincide(w, t, exacto))) return null;
+            if (tokens.length === 1) return { junto: true };
+            const ventana = tokens.length + 3;   // admite segundos nombres: "PEREZ MARIA DEL CARMEN"
+            for (const seg of segs) {
+                const pos = tokens.map(t => { const p = []; seg.forEach((w, i) => { if (coincide(w, t, exacto)) p.push(i); }); return p; });
+                if (pos.some(p => !p.length)) continue;
+                for (const inicio of pos.flat()) {
+                    if (pos.every(p => p.some(i => i >= inicio && i < inicio + ventana))) return { junto: true };
+                }
+            }
+            return { junto: false };
+        }
+        // campo: "caratula" | "nnya" | "ambos". Devuelve en cuál(es) figuran las palabras.
+        function evaluar(r, tokens, exacto, campo) {
+            const c = campo === "nnya" ? null : evaluarCampo(r.segs, r.flat, tokens, exacto);
+            const n = campo === "caratula" ? null : evaluarCampo(r.segsN, r.flatN, tokens, exacto);
+            if (!c && !n) return null;
+            return { junto: !!((c && c.junto) || (n && n.junto)), enC: !!c, enN: !!n };
+        }
+
+        const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+        // Marca en la carátula las palabras que coinciden con la búsqueda
+        function resaltar(texto, tokens, exacto) {
+            let out = "", ultimo = 0;
+            for (const m of texto.matchAll(RE_PALABRA)) {
+                out += esc(texto.slice(ultimo, m.index));
+                const w = esc(m[0]), n = norm(m[0]);
+                out += tokens.some(t => coincide(n, t, exacto)) ? "<mark>" + w + "</mark>" : w;
+                ultimo = m.index + m[0].length;
+            }
+            return out + esc(texto.slice(ultimo));
+        }
+
+        // Recorte del texto alrededor de la primera palabra que coincide
+        function fragmento(texto, tokens, exacto) {
+            if (!texto) return null;
+            for (const m of texto.matchAll(RE_PALABRA)) {
+                if (!tokens.some(t => coincide(norm(m[0]), t, exacto))) continue;
+                const a = Math.max(0, m.index - 90), b = Math.min(texto.length, m.index + 170);
+                return (a > 0 ? "… " : "") + texto.slice(a, b).replace(/\s+/g, " ").trim() + (b < texto.length ? " …" : "");
+            }
+            return null;
+        }
+
+        // Números de página a mostrar: 1 2 … 5 6 7 … 41 42
+        function rangoPaginas(actual, total) {
+            if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+            const base = [...new Set([1, 2, total - 1, total, actual - 1, actual, actual + 1])].filter(n => n >= 1 && n <= total).sort((a, b) => a - b);
+            const out = [];
+            base.forEach((n, i) => {
+                if (i) { const salto = n - base[i - 1]; if (salto === 2) out.push(n - 1); else if (salto > 2) out.push("…"); }
+                out.push(n);
+            });
+            return out;
+        }
+
+        const toDate = v => {
+            if (!v) return null;
+            if (typeof v.toDate === "function") return v.toDate();
+            if (v.seconds != null) return new Date(v.seconds * 1000);
+            if (typeof v === "string" || typeof v === "number") { const d = new Date(v); return isNaN(d.getTime()) ? null : d; }
+            return v instanceof Date ? v : null;
+        };
+        const fmtFecha = ms => { const f = new Date(ms); return String(f.getDate()).padStart(2, "0") + "/" + String(f.getMonth() + 1).padStart(2, "0") + "/" + f.getFullYear(); };
+        const fmtNum = n => n.toLocaleString("es-AR");
+
+        // Documento de Firestore -> registro liviano en memoria
+        function registro(doc, base) {
+            const d = doc.data();
+            const caratula = typeof d.caratula === "string" ? d.caratula.trim() : "";
+            const nnya = typeof d.datosNnya === "string" ? d.datosNnya.trim() : "";
+            const gesell = typeof d.nnyaGesell === "string" ? d.nnyaGesell.trim() : "";
+            if (!caratula && !nnya && !gesell) return null;
+            const segs = segmentar(caratula), segsN = segmentarN(nnya + "\n" + gesell);
+            const f = toDate(d.fechaRegistro);
+            return {
+                id: doc.id, base, caratula, nnya, gesell, segs, flat: segs.flat(), segsN, flatN: segsN.flat(),
+                num: d.numCausa != null ? String(d.numCausa) : "",
+                tipo: d.tipoProceso || "", juzgado: d.juzgado || "", usuario: d.usuarioAsignado || "", estado: d.estado || "",
+                fecha: f ? f.getTime() : null
+            };
+        }
+        /* </logica> */
+
+        // ============================================================
+        //  ESTADO
+        // ============================================================
+        const $ = id => document.getElementById(id);
+        const dbs = {};
+        const estado = { activos: { fase: "cargando", leidos: 0 }, historicos: { fase: "cargando", leidos: 0 } };
+        const datos = { activos: [], historicos: [] };
+        const cargaVigente = { activos: 0, historicos: 0 };
+        const vista = { q: "", tokens: [], base: "ambas", campo: "caratula", exacto: false, soloJuntos: false, pagina: 1, todos: [], visibles: [] };
+        let actualizadoEn = null;
+
+        const fuentesSel = () => vista.base === "ambas" ? Object.keys(BASES) : [vista.base];
+
+        // ============================================================
+        //  CARGA DE DATOS (ambas bases en paralelo, por lotes)
+        // ============================================================
+        function iniciarFirebase() {
+            if (typeof firebase === "undefined") return false;
+            for (const [clave, b] of Object.entries(BASES)) {
+                try { dbs[clave] = firebase.initializeApp(b.config, "buscador-" + clave).firestore(); }
+                catch (e) { console.error("Firebase", clave, e); }
+            }
+            return true;
+        }
+
+        async function leerBase(clave, ticket) {
+            const db = dbs[clave];
+            if (!db) throw new Error("No se pudo iniciar la conexión con Firebase.");
+            const docId = firebase.firestore.FieldPath.documentId();
+            const registros = [];
+            let leidos = 0, ultimo = null;
+            for (;;) {
+                let q = db.collection(COLECCION).orderBy(docId).limit(LOTE);
+                if (ultimo) q = q.startAfter(ultimo);
+                const snap = await q.get();
+                if (ticket !== cargaVigente[clave]) return null;   // llegó una carga más nueva
+                snap.forEach(doc => { const r = registro(doc, clave); if (r) registros.push(r); });
+                leidos += snap.size;
+                estado[clave].leidos = leidos;
+                pintarEstado();
+                if (snap.size < LOTE) break;
+                ultimo = snap.docs[snap.docs.length - 1];
+            }
+            return { registros, leidos };
+        }
+
+        async function cargarBases(claves) {
+            await Promise.all(claves.map(async clave => {
+                const ticket = ++cargaVigente[clave];
+                estado[clave] = { fase: "cargando", leidos: 0 };
+                pintarEstado(); pintar();
+                try {
+                    const r = await leerBase(clave, ticket);
+                    if (!r) return;
+                    datos[clave] = r.registros;
+                    estado[clave] = { fase: "listo", leidos: r.leidos };
+                } catch (e) {
+                    if (ticket !== cargaVigente[clave]) return;
+                    console.error("Error leyendo", clave, e);
+                    datos[clave] = [];
+                    estado[clave] = { fase: "error", mensaje: e && e.message ? e.message : String(e) };
+                }
+                if (!Object.values(estado).some(e => e.fase === "cargando")) actualizadoEn = new Date();
+                pintarEstado();
+                ejecutarBusqueda();
+            }));
+        }
+
+        // ============================================================
+        //  BÚSQUEDA
+        // ============================================================
+        function ejecutarBusqueda() {
+            vista.tokens = tokensDe(vista.q);
+            vista.pagina = 1;
+            vista.todos = [];
+            const fuentes = fuentesSel();
+            if (vista.tokens.length && !fuentes.some(b => estado[b].fase === "cargando")) {
+                for (const b of fuentes) {
+                    for (const r of datos[b]) {
+                        const m = evaluar(r, vista.tokens, vista.exacto, vista.campo);
+                        if (m) vista.todos.push({ r, junto: m.junto, enC: m.enC, enN: m.enN });
+                    }
+                }
+                // primero los que tienen nombre y apellido juntos; después, los más recientes
+                vista.todos.sort((a, b) => (b.junto - a.junto) || ((b.r.fecha || 0) - (a.r.fecha || 0)));
+            }
+            pintar();
+        }
+
+        // ============================================================
+        //  RENDER
+        // ============================================================
+const TITULOS = { caratula: "Busque a una persona por su carátula", nnya: "Busque a una persona en los datos de NNyA", ambos: "Busque a una persona en carátulas y datos de NNyA" };
+        const DONDE = { caratula: "la carátula", nnya: "los datos de NNyA", ambos: "la carátula o en los datos de NNyA" };
+        const HINTS = {
+            caratula: "Todas las palabras deben figurar en la carátula, en cualquier orden. No importan mayúsculas ni acentos.",
+            nnya: "Todas las palabras deben figurar en «Datos de NNyA» o «NNyA en Gesell», en cualquier orden. No importan mayúsculas ni acentos.",
+            ambos: "Todas las palabras deben figurar en la carátula o en los datos de NNyA, en cualquier orden. No importan mayúsculas ni acentos."
+        };
+        const tokCar = () => vista.campo === "nnya" ? [] : vista.tokens;   // en modo NNyA no se marca la carátula
+        const TEXTOS_NNYA = r => [["Datos de NNyA", r.nnya], ["NNyA en Gesell", r.gesell]];
+
+        // Bloque desplegable con el recorte donde figura la persona (clic para ver el texto completo)
+        function bloqueNnya(r) {
+            if (vista.campo === "caratula") return "";
+            return TEXTOS_NNYA(r).map(([et, t]) => {
+                const f = fragmento(t, vista.tokens, vista.exacto);
+                return f ? '<details class="nn"><summary><span class="nn-l">' + et + '</span><span class="nn-frag">' + resaltar(f, vista.tokens, vista.exacto) + '</span></summary><div class="nn-full">' + resaltar(t, vista.tokens, vista.exacto) + "</div></details>" : "";
+            }).join("");
+        }
+        const nnyaImp = r => vista.campo === "caratula" ? "" : TEXTOS_NNYA(r).map(([et, t]) => {
+            const f = fragmento(t, vista.tokens, vista.exacto);
+            return f ? "<br><b>" + et + ":</b> " + resaltar(f, vista.tokens, vista.exacto) : "";
+        }).join("");
+
+        const ICO = {
+            primera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17-5-5 5-5M18 17l-5-5 5-5"/></svg>',
+            ant: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>',
+            sig: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>',
+            ultima: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13 17 5-5-5-5M6 17l5-5-5-5"/></svg>',
+            refrescar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>'
+        };
+
+        function pintarEstado() {
+            const hayCargando = Object.values(estado).some(e => e.fase === "cargando");
+            const items = Object.keys(BASES).map(k => {
+                const e = estado[k];
+                const txt = e.fase === "cargando" ? "leyendo… " + fmtNum(e.leidos)
+                          : e.fase === "listo" ? fmtNum(e.leidos) + " expedientes"
+                          : "no se pudo leer";
+                return '<span class="st st-' + e.fase + '"><span class="dot" aria-hidden="true"></span><span><b>' + BASES[k].nombre + "</b> " + txt + "</span></span>";
+            }).join("");
+            const hora = actualizadoEn && !hayCargando ? '<span>Datos de las ' + String(actualizadoEn.getHours()).padStart(2, "0") + ":" + String(actualizadoEn.getMinutes()).padStart(2, "0") + "</span>" : "";
+            $("status").innerHTML = items + '<span class="push">' + hora + '<button type="button" class="link-btn" id="refresh"' + (hayCargando ? " disabled" : "") + ">" + ICO.refrescar + "Actualizar datos</button></span>";
+        }
+
+        function pintarAvisos() {
+            const fallidas = fuentesSel().filter(b => estado[b].fase === "error");
+            $("avisos").innerHTML = fallidas.length
+                ? '<div class="alert" role="alert"><span>No se pudo leer <b>' + fallidas.map(b => BASES[b].nombre).join(" ni ") + "</b>: " + esc(estado[fallidas[0]].mensaje) + " Los resultados no incluyen " + (fallidas.length > 1 ? "esas bases" : "esa base") + '.</span><button type="button" class="link-btn" data-retry>Reintentar</button></div>'
+                : "";
+        }
+
+        function filaHtml(item) {
+            const r = item.r;
+            const celda = v => v ? esc(v) : '<span class="nd">—</span>';
+            const etq = [];
+            if (vista.tokens.length > 1 && !item.junto) etq.push('<span class="nota-sep" title="Las palabras buscadas figuran en partes distintas del texto">Por separado</span>');
+            if (vista.campo === "ambos") etq.push('<span class="nota-sep">' + (item.enC && item.enN ? "En carátula y NNyA" : item.enN ? "Solo en NNyA" : "Solo en carátula") + "</span>");
+            const nota = etq.length ? "<br>" + etq.join(" ") : "";
+            const pill = r.estado ? '<span class="pill ' + claseEstado(r.estado) + '">' + esc(r.estado) + "</span>" : '<span class="nd">—</span>';
+            return '<tr>'
+                + '<td data-label="Base"><span class="tag tag-' + r.base + '">' + BASES[r.base].etiqueta + "</span></td>"
+                + '<td data-label="N° expediente" class="num">' + celda(r.num) + "</td>"
+                + '<td class="car">' + (r.caratula ? resaltar(r.caratula, tokCar(), vista.exacto) : '<span class="nd">Sin carátula</span>') + nota + bloqueNnya(r) + "</td>"
+                + '<td data-label="Tipo de proceso">' + celda(r.tipo) + "</td>"
+                + '<td data-label="Juzgado">' + celda(r.juzgado) + "</td>"
+                + '<td data-label="Empleado asignado">' + celda(r.usuario) + "</td>"
+                + '<td data-label="Estado">' + pill + "</td>"
+                + '<td data-label="Registro">' + (r.fecha ? fmtFecha(r.fecha) : '<span class="nd">—</span>') + "</td></tr>";
+        }
+        function claseEstado(e) {
+            e = norm(e);
+            return e.startsWith("en tramite") ? "p-azul" : e.startsWith("final") ? "p-verde" : e.includes("alzada") ? "p-ambar" : "p-gris";
+        }
+
+        function pagerHtml(actual, paginas, total) {
+            const desde = (actual - 1) * POR_PAGINA + 1, hasta = Math.min(actual * POR_PAGINA, total);
+            const info = '<p class="pager-info">Mostrando <b>' + desde + "–" + hasta + "</b> de <b>" + fmtNum(total) + "</b></p>";
+            if (paginas < 2) return info;
+            const btn = (p, html, label, off, cur, cls) => '<button type="button" class="pg' + (cls ? ' ' + cls : '') + '" data-p="' + p + '" aria-label="' + label + '"' + (off ? " disabled" : "") + (cur ? ' aria-current="page"' : "") + ">" + html + "</button>";
+            let nav = btn(1, ICO.primera, "Primera página", actual === 1, false, "pg-borde") + btn(actual - 1, ICO.ant, "Página anterior", actual === 1);
+            rangoPaginas(actual, paginas).forEach(p => {
+                nav += p === "…" ? '<span class="gap" aria-hidden="true">…</span>' : btn(p, p, "Página " + p, false, p === actual);
+            });
+            nav += btn(actual + 1, ICO.sig, "Página siguiente", actual === paginas) + btn(paginas, ICO.ultima, "Última página", actual === paginas, false, "pg-borde");
+            return info + '<div class="pager-nav">' + nav + "</div>";
+        }
+
+        function mostrarEstado(html) {
+            $("resHead").hidden = true; $("tablaCard").hidden = true; $("estadoBox").innerHTML = html;
+        }
+
+        function pintar() {
+            pintarAvisos();
+            const fuentes = fuentesSel();
+            const leidosSel = fuentes.reduce((s, b) => s + (estado[b].fase === "listo" ? estado[b].leidos : 0), 0);
+
+            if (fuentes.some(b => estado[b].fase === "cargando")) {
+                const b = fuentes.find(x => estado[x].fase === "cargando");
+                return mostrarEstado('<div class="vacio" role="status"><span class="spinner" aria-hidden="true"></span><p>Leyendo los expedientes de <b>' + BASES[b].nombre + "</b>: " + fmtNum(estado[b].leidos) + " hasta ahora. La búsqueda se habilita cuando termine.</p></div>");
+            }
+            if (fuentes.every(b => estado[b].fase === "error")) {
+                return mostrarEstado('<div class="vacio"><h2>No hay datos para buscar</h2><p>No se pudo leer la base seleccionada. Revise la conexión y use «Reintentar».</p></div>');
+            }
+            if (!vista.tokens.length) {
+                return mostrarEstado('<div class="vacio"><h2>' + TITULOS[vista.campo] + '</h2><p>Escriba apellido y nombre, en cualquier orden. Se listan todos los expedientes donde esa persona figura en ' + DONDE[vista.campo] + '. Se busca entre ' + fmtNum(leidosSel) + ' expedientes.</p><p>Pruebe con <button type="button" class="ej-btn" data-q="apellido y nombre">apellido y nombre</button> o <button type="button" class="ej-btn" data-q="nombre y apellido">nombre y apellido</button></p></div>');
+            }
+
+            const multi = vista.tokens.length > 1;
+            const cntJuntos = vista.todos.filter(x => x.junto).length;
+            const visibles = vista.soloJuntos && multi ? vista.todos.filter(x => x.junto) : vista.todos;
+            vista.visibles = visibles;
+            const total = visibles.length;
+            const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+            vista.pagina = Math.min(Math.max(1, vista.pagina), paginas);
+
+            const consulta = vista.q.trim().replace(/\s+/g, " ");
+            $("resTitulo").textContent = (total === 1 ? "1 expediente" : fmtNum(total) + " expedientes") + " para «" + consulta + "»";
+            const porBase = fuentes.length > 1
+                ? Object.keys(BASES).map(k => estado[k].fase === "error" ? BASES[k].nombre + " sin leer" : fmtNum(visibles.filter(x => x.r.base === k).length) + " en " + BASES[k].nombre).join(" y ")
+                : "En " + BASES[fuentes[0]].nombre;
+            $("resDetalle").textContent = total ? porBase : "";
+            $("segProx").hidden = !multi;
+            $("cntTodos").textContent = multi ? fmtNum(vista.todos.length) : "";
+            $("cntJuntos").textContent = multi ? fmtNum(cntJuntos) : "";
+            $("resHead").hidden = false;
+            $("btnImprimir").hidden = !total;
+            $("btnImprimir").title = "Imprime los " + fmtNum(total) + " expedientes de esta lista (todas las páginas)";
+
+            if (!total) {
+                $("tablaCard").hidden = true;
+                const tips = [];
+                if (vista.soloJuntos && multi) tips.push("Elija «Todos» para ver también los casos en que las palabras figuran por separado.");
+                if (vista.exacto) tips.push("Desactive «Palabra completa» para encontrar nombres incompletos.");
+                if (vista.base !== "ambas") tips.push("Pruebe con «Ambas bases».");
+                if (vista.campo !== "ambos") tips.push("Pruebe con «Ambos» para buscar también en " + (vista.campo === "nnya" ? "la carátula." : "los datos de NNyA."));
+                tips.push(multi ? "Pruebe solo con el apellido." : "Revise la ortografía.");
+                $("estadoBox").innerHTML = '<div class="vacio"><h2>Ninguna carátula coincide</h2><p>' + tips.map(esc).join(" ") + "</p></div>";
+                return;
+            }
+
+            $("estadoBox").innerHTML = "";
+            $("tablaCard").hidden = false;
+            const pag = visibles.slice((vista.pagina - 1) * POR_PAGINA, vista.pagina * POR_PAGINA);
+            $("tbody").innerHTML = pag.map(filaHtml).join("");
+            $("pager").innerHTML = pagerHtml(vista.pagina, paginas, total);
+        }
+
+        // ============================================================
+        //  IMPRESIÓN (toda la lista filtrada, no solo la página visible)
+        // ============================================================
+        function htmlImpresion(lista) {
+            const fuentes = fuentesSel(), multi = vista.tokens.length > 1;
+            const dd = f => fmtFecha(f.getTime()) + " " + String(f.getHours()).padStart(2, "0") + ":" + String(f.getMinutes()).padStart(2, "0");
+            const nd = v => v ? esc(v) : "—";
+            const fallidas = fuentes.filter(b => estado[b].fase === "error");
+            const porBase = fuentes.length > 1
+                ? " (" + Object.keys(BASES).map(k => estado[k].fase === "error" ? BASES[k].nombre + ": sin leer" : fmtNum(lista.filter(x => x.r.base === k).length) + " en " + BASES[k].nombre).join(", ") + ")" : "";
+            let meta = '<p><b>Búsqueda:</b> «' + esc(vista.q.trim().replace(/\s+/g, " ")) + "»</p>"
+                + "<p><b>Base:</b> " + (vista.base === "ambas" ? "Ambas bases (Activos e Históricos)" : BASES[vista.base].nombre) + "</p>"
+                + "<p><b>Buscar por:</b> " + { caratula: "Carátula", nnya: "Datos de NNyA", ambos: "Carátula y datos de NNyA" }[vista.campo] + "</p>"
+                + (multi ? "<p><b>Coincidencias:</b> " + (vista.soloJuntos ? "solo con nombre junto" : "todas") + "</p>" : "")
+                + (vista.exacto ? "<p><b>Palabra completa:</b> sí</p>" : "")
+                + "<p><b>Total:</b> " + fmtNum(lista.length) + (lista.length === 1 ? " expediente" : " expedientes") + porBase + "</p>"
+                + "<p><b>Fecha de impresión:</b> " + dd(new Date()) + (actualizadoEn ? " (datos leídos a las " + dd(actualizadoEn).slice(11) + ")" : "") + "</p>";
+            if (fallidas.length) meta += '<p class="aviso">Atención: este listado NO incluye ' + fallidas.map(b => BASES[b].nombre).join(" ni ") + " (no se pudo leer).</p>";
+            const filas = lista.map(({ r, junto }) =>
+                "<tr><td>" + BASES[r.base].etiqueta + '</td><td class="n">' + nd(r.num) + "</td><td>"
+                + (r.caratula ? resaltar(r.caratula, tokCar(), vista.exacto) : "—") + (multi && !junto ? " <i>(por separado)</i>" : "") + nnyaImp(r)
+                + "</td><td>" + nd(r.tipo) + "</td><td>" + nd(r.juzgado) + "</td><td>" + nd(r.usuario) + "</td><td>" + nd(r.estado)
+                + "</td><td>" + (r.fecha ? fmtFecha(r.fecha) : "—") + "</td></tr>").join("");
+            return "<h1>Expedientes encontrados</h1><div class=\"meta\">" + meta + "</div>"
+                + "<table><thead><tr><th>Base</th><th>N° expediente</th><th>Carátula</th><th>Tipo de proceso</th><th>Juzgado</th><th>Empleado asignado</th><th>Estado</th><th>Registro</th></tr></thead><tbody>" + filas + "</tbody></table>";
+        }
+
+        function imprimir() {
+            const lista = vista.visibles;
+            if (!lista.length) return;
+            if (lista.length > 300 && !confirm("Se van a imprimir " + fmtNum(lista.length) + " expedientes (son muchas páginas). ¿Continuar?")) return;
+            $("printArea").innerHTML = htmlImpresion(lista);
+            document.body.classList.add("imprimiendo");
+            window.print();
+        }
+        window.addEventListener("afterprint", () => { document.body.classList.remove("imprimiendo"); $("printArea").innerHTML = ""; });
+
+        // ============================================================
+        //  EVENTOS
+        // ============================================================
+        let debounce;
+        function aplicarConsulta(valor) {
+            vista.q = valor;
+            $("clear").hidden = !valor;
+            ejecutarBusqueda();
+        }
+        $("q").addEventListener("input", () => {
+            $("clear").hidden = !$("q").value;
+            clearTimeout(debounce);
+            debounce = setTimeout(() => aplicarConsulta($("q").value), 150);
+        });
+        $("q").addEventListener("keydown", e => {
+            if (e.key === "Enter") { clearTimeout(debounce); aplicarConsulta($("q").value); }
+            if (e.key === "Escape") { $("q").value = ""; clearTimeout(debounce); aplicarConsulta(""); }
+        });
+        $("clear").addEventListener("click", () => { $("q").value = ""; aplicarConsulta(""); $("q").focus(); });
+
+        document.querySelectorAll('input[name="base"]').forEach(r => r.addEventListener("change", () => { vista.base = r.value; ejecutarBusqueda(); }));
+        document.querySelectorAll('input[name="prox"]').forEach(r => r.addEventListener("change", () => { vista.soloJuntos = r.value === "juntos"; vista.pagina = 1; pintar(); }));
+        $("btnImprimir").addEventListener("click", imprimir);
+        $("exacto").addEventListener("change", e => { vista.exacto = e.target.checked; ejecutarBusqueda(); });
+        document.querySelectorAll('input[name="campo"]').forEach(r => r.addEventListener("change", () => { vista.campo = r.value; $("hint").textContent = HINTS[r.value]; ejecutarBusqueda(); }));
+
+        $("status").addEventListener("click", e => { if (e.target.closest("#refresh")) cargarBases(Object.keys(BASES)); });
+        $("avisos").addEventListener("click", e => {
+            if (e.target.closest("[data-retry]")) cargarBases(Object.keys(BASES).filter(k => estado[k].fase === "error"));
+        });
+        $("estadoBox").addEventListener("click", e => {
+            const b = e.target.closest("[data-q]");
+            if (b) { $("q").value = b.dataset.q; aplicarConsulta(b.dataset.q); $("q").focus(); }
+        });
+        $("pager").addEventListener("click", e => {
+            const b = e.target.closest("button[data-p]");
+            if (!b || b.disabled) return;
+            vista.pagina = parseInt(b.dataset.p, 10);
+            pintar();
+            const actual = $("pager").querySelector("[aria-current]");
+            if (actual) actual.focus({ preventScroll: true });
+            $("resHead").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "start" });
+        });
+
+        // ============================================================
+        //  ARRANQUE
+        // ============================================================
+        pintarEstado();
+        pintar();
+        if (!iniciarFirebase()) {
+            Object.keys(BASES).forEach(k => { estado[k] = { fase: "error", mensaje: "No se cargó la librería de Firebase (revise la conexión a internet)." }; });
+            pintarEstado(); pintar();
+        } else {
+            cargarBases(Object.keys(BASES));
+        }
+        if (matchMedia("(hover:hover) and (pointer:fine)").matches) $("q").focus();
+    </script>
+</body>
+</html>
