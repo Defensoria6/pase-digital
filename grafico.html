@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Reporte Estadístico · Acumulación Mensual de Pases · Defensoría</title>
+
+<!-- Firebase (misma configuración que operador.html) -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+<!-- Chart.js + plugin de etiquetas -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+
+<!-- Font Awesome -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+<!-- Google Fonts: Inter -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
+
+<style>
+    :root {
+        --primary: #2563eb;
+        --primary-dark: #1d4ed8;
+        --amber: #f59e0b;
+        --emerald: #10b981;
+        --bg-body: #f9fafb;
+        --border-color: #e5e7eb;
+        --text-main: #1f2937;
+        --text-soft: #4b5563;
+        --white: #ffffff;
+        --past: #9ca3af;
+        --font-sans: 'Inter', sans-serif;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+        font-family: var(--font-sans);
+        background-color: var(--bg-body);
+        color: var(--text-main);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow-x: hidden;
+    }
+
+    /* ===== HEADER ===== */
+    header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.9rem 1.6rem;
+        background-color: var(--white);
+        border-bottom: 1px solid var(--border-color);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+    }
+
+    .brand {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+    }
+
+    .brand .logo {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, var(--primary), #60a5fa);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.05rem;
+        box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);
+    }
+
+    .brand h1 {
+        font-size: 1.02rem;
+        font-weight: 800;
+        line-height: 1.15;
+        letter-spacing: -0.2px;
+    }
+
+    .brand small {
+        display: block;
+        font-size: 0.72rem;
+        font-weight: 500;
+        color: var(--text-soft);
+        letter-spacing: 0.2px;
+    }
+
+    .controls {
+        display: flex;
+        gap: 0.6rem;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .controls button {
+        background-color: transparent;
+        border: 1px solid var(--primary);
+        color: var(--primary);
+        padding: 0.42rem 0.85rem;
+        border-radius: 8px;
+        font-family: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.18s;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        font-size: 0.85rem;
+        white-space: nowrap;
+    }
+
+    .controls button:hover {
+        background-color: var(--primary);
+        color: var(--white);
+    }
+
+    .controls button.btn-solid {
+        background-color: var(--primary);
+        color: var(--white);
+    }
+
+    .controls button.btn-solid:hover {
+        background-color: var(--primary-dark);
+        border-color: var(--primary-dark);
+    }
+
+    /* ===== TOGGLE HISTÓRICOS ===== */
+    .historicos-toggle {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        padding: 0.3rem 0.85rem 0.3rem 0.6rem;
+        border: 1px solid var(--border-color);
+        border-radius: 999px;
+        background: var(--white);
+        cursor: pointer;
+        user-select: none;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--text-main);
+        transition: border-color 0.2s, opacity 0.2s;
+    }
+
+    .historicos-toggle:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .historicos-toggle input { position: absolute; opacity: 0; pointer-events: none; }
+
+    .historicos-switch {
+        position: relative;
+        flex-shrink: 0;
+        width: 34px;
+        height: 20px;
+        border-radius: 999px;
+        background: #cbd5e1;
+        transition: background 0.2s;
+    }
+
+    .historicos-switch::after {
+        content: '';
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #ffffff;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+        transition: transform 0.2s;
+    }
+
+    .historicos-toggle input:checked + .historicos-switch { background: var(--primary); }
+    .historicos-toggle input:checked + .historicos-switch::after { transform: translateX(14px); }
+    .historicos-count { font-weight: 700; color: var(--primary); }
+    .historicos-toggle.is-off .historicos-count { color: var(--past); }
+    .historicos-toggle.is-error { border-color: #f59e0b; }
+    .historicos-toggle.is-error .historicos-count { color: #b45309; }
+    .historicos-toggle.is-loading { opacity: 0.6; cursor: progress; }
+
+    /* ===== MAIN ===== */
+    main {
+        flex: 1;
+        padding: 1.3rem 1.6rem 2.5rem;
+        max-width: 1500px;
+        width: 100%;
+        margin: 0 auto;
+    }
+
+    .page-title {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 1rem;
+    }
+
+    .page-title h2 {
+        font-size: 1.45rem;
+        font-weight: 800;
+        letter-spacing: -0.4px;
+        text-transform: capitalize;
+        color: var(--text-main);
+    }
+
+    .page-title h2 i { color: var(--primary); margin-right: 0.45rem; }
+
+    .page-title .sub {
+        font-size: 0.82rem;
+        color: var(--text-soft);
+        font-weight: 500;
+    }
+
+    /* ===== KPI CARDS ===== */
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 0.85rem;
+        margin-bottom: 1.1rem;
+    }
+
+    .kpi-card {
+        background: var(--white);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 0.9rem 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+        transition: transform 0.15s, box-shadow 0.15s;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .kpi-card::before {
+        content: '';
+        position: absolute;
+        left: 0; top: 0; bottom: 0;
+        width: 4px;
+        background: var(--primary);
+        opacity: 0.9;
+    }
+
+    .kpi-card.kpi-amber::before { background: var(--amber); }
+    .kpi-card.kpi-emerald::before { background: var(--emerald); }
+    .kpi-card.kpi-slate::before { background: #64748b; }
+
+    .kpi-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 18px -8px rgba(15, 23, 42, 0.25);
+    }
+
+    .kpi-icon {
+        flex-shrink: 0;
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+        background: #eff6ff;
+        color: var(--primary);
+    }
+
+    .kpi-amber .kpi-icon { background: #fffbeb; color: #b45309; }
+    .kpi-emerald .kpi-icon { background: #ecfdf5; color: #047857; }
+    .kpi-slate .kpi-icon { background: #f1f5f9; color: #475569; }
+
+    .kpi-body { min-width: 0; }
+
+    .kpi-label {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        color: #6b7280;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .kpi-value {
+        font-size: 1.55rem;
+        font-weight: 800;
+        line-height: 1.15;
+        color: var(--text-main);
+        letter-spacing: -0.6px;
+    }
+
+    .kpi-value small {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--text-soft);
+        letter-spacing: 0;
+        margin-left: 0.15rem;
+    }
+
+    .kpi-hint {
+        font-size: 0.72rem;
+        color: #9ca3af;
+        font-weight: 500;
+        margin-top: 1px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* ===== CARDS ===== */
+    .card {
+        background: var(--white);
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        margin-bottom: 1.1rem;
+        overflow: hidden;
+    }
+
+    .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        padding: 0.85rem 1.1rem;
+        border-bottom: 1px solid var(--border-color);
+        background: #fcfdff;
+    }
+
+    .card-header h3 {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: var(--text-main);
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+    }
+
+    .card-header h3 i { color: var(--primary); }
+
+    .card-tools {
+        display: flex;
+        gap: 0.9rem;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .mini-check {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--text-soft);
+        cursor: pointer;
+        user-select: none;
+    }
+
+    .mini-check input {
+        width: 15px;
+        height: 15px;
+        accent-color: var(--primary);
+        cursor: pointer;
+    }
+
+    /* ===== CHART ===== */
+    .chart-wrap {
+        position: relative;
+        width: 100%;
+        height: 460px;
+        padding: 1rem 1.1rem 1.2rem;
+    }
+
+    /* ===== TABLA MENSUAL ===== */
+    .tabla-wrapper {
+        max-height: 460px;
+        overflow-y: auto;
+    }
+
+    table.detalle {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.85rem;
+    }
+
+    table.detalle thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: #f1f5f9;
+        color: #374151;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 0.6rem 0.8rem;
+        text-align: right;
+        border-bottom: 2px solid #cbd5e1;
+        white-space: nowrap;
+    }
+
+    table.detalle thead th:first-child,
+    table.detalle thead th:nth-child(2) { text-align: left; }
+
+    table.detalle tbody td {
+        padding: 0.5rem 0.8rem;
+        border-bottom: 1px solid #eef2f7;
+        text-align: right;
+        color: var(--text-soft);
+        white-space: nowrap;
+    }
+
+    table.detalle tbody td:first-child,
+    table.detalle tbody td:nth-child(2) { text-align: left; }
+
+    table.detalle tbody tr:hover { background: #f8fbff; }
+
+    .celda-total { font-weight: 800; color: var(--primary); font-size: 0.95rem; }
+    .celda-mes { font-weight: 600; color: var(--text-main); }
+
+    .barra-mini {
+        width: 90px;
+        height: 8px;
+        border-radius: 999px;
+        background: #eef2f7;
+        overflow: hidden;
+        display: inline-block;
+        vertical-align: middle;
+    }
+
+    .barra-mini > span {
+        display: block;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #60a5fa, var(--primary));
+        transition: width 0.4s ease;
+    }
+
+    table.detalle tfoot td {
+        position: sticky;
+        bottom: 0;
+        background: #f1f5f9;
+        font-weight: 800;
+        color: var(--text-main);
+        padding: 0.65rem 0.8rem;
+        text-align: right;
+        border-top: 2px solid #cbd5e1;
+        font-size: 0.86rem;
+    }
+
+    table.detalle tfoot td:first-child { text-align: left; }
+
+    .empty-msg {
+        padding: 2.2rem 1rem;
+        text-align: center;
+        color: var(--past);
+        font-style: italic;
+        font-size: 0.9rem;
+    }
+
+    /* ===== LOADING ===== */
+    .loading-screen {
+        position: fixed;
+        inset: 0;
+        background-color: rgba(255, 255, 255, 0.92);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        z-index: 2000;
+        color: var(--primary);
+        font-weight: 600;
+        font-size: 1.1rem;
+        gap: 1rem;
+    }
+
+    /* ===== SOLO IMPRESIÓN ===== */
+    .print-only { display: none; }
+
+    @media print {
+        @page { size: A4 landscape; margin: 10mm; }
+
+        header, .no-print, .loading-screen { display: none !important; }
+
+        body { background: #fff; height: auto; overflow: visible; }
+        main { padding: 0; max-width: none; }
+
+        .print-only {
+            display: block !important;
+            margin-bottom: 10px;
+        }
+
+        .print-only h2 {
+            font-size: 15pt;
+            font-weight: 800;
+            color: #1e3a8a;
+            text-transform: capitalize;
+            border-bottom: 2px solid #2563eb;
+            padding-bottom: 4px;
+            margin-bottom: 4px;
+        }
+
+        .print-only p {
+            font-size: 8.5pt;
+            color: #4b5563;
+            margin-bottom: 6px;
+        }
+
+        .card {
+            box-shadow: none;
+            border: 1px solid #cbd5e1;
+            margin-bottom: 8px;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .kpi-card { box-shadow: none; }
+
+        .chart-wrap { height: 320px; }
+
+        .tabla-wrapper { max-height: none; overflow: visible; }
+
+        table.detalle thead th,
+        table.detalle tfoot td { position: static; }
+
+        table.detalle tbody td,
+        table.detalle thead th,
+        table.detalle tfoot td { padding: 3px 6px; font-size: 8pt; }
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 760px) {
+        header { flex-direction: column; align-items: stretch; padding: 0.8rem; }
+        .controls { justify-content: center; }
+        main { padding: 1rem 0.8rem 2rem; }
+        .page-title h2 { font-size: 1.15rem; }
+        .kpi-value { font-size: 1.3rem; }
+        .chart-wrap { height: 340px; padding: 0.6rem 0.4rem 1rem; }
+        .barra-mini { display: none; }
+        table.detalle th:nth-child(4),
+        table.detalle td:nth-child(4) { display: none; }
+    }
+</style>
+</head>
+<body>
+
+    <!-- LOADING -->
+    <div id="loadingScreen" class="loading-screen">
+        <i class="fas fa-circle-notch fa-spin fa-3x"></i>
+        <p>Cargando datos de pases...</p>
+    </div>
+
+    <!-- HEADER -->
+    <header>
+        <div class="brand">
+            <div class="logo"><i class="fas fa-chart-line"></i></div>
+            <div>
+                <h1>Reporte Estadístico · Acumulación Mensual</h1>
+                <small>Pase Digital · Defensoría</small>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button id="btnExportPng" title="Descargar el gráfico como imagen PNG">
+                <i class="fas fa-download"></i> PNG
+            </button>
+
+            <button id="btnPrint" class="btn-solid" title="Imprimir el reporte">
+                <i class="fas fa-print"></i> Imprimir
+            </button>
+
+            <label class="historicos-toggle" id="historicosToggle"
+                   title="Mostrar u ocultar los pases históricos guardados en GitHub">
+                <input type="checkbox" id="chkHistoricos" checked />
+                <span class="historicos-switch" aria-hidden="true"></span>
+                <span>Históricos <span class="historicos-count" id="historicosCount"></span></span>
+            </label>
+        </div>
+    </header>
+
+    <main>
+
+        <!-- TÍTULO SOLO PARA IMPRESIÓN -->
+        <div class="print-only">
+            <h2>Reporte Estadístico · Acumulación Mensual de Pases</h2>
+            <p id="printSubtitle"></p>
+        </div>
+
+        <!-- TÍTULO EN PANTALLA -->
+        <div class="page-title no-print">
+            <h2><i class="fas fa-chart-line"></i> Acumulación mensual de pases</h2>
+            <span class="sub" id="pageSubtitle">Mes a mes · Total de pases por mes</span>
+        </div>
+
+        <!-- KPIs -->
+        <section class="kpi-grid" id="kpiGrid">
+            <div class="kpi-card">
+                <div class="kpi-icon"><i class="fas fa-list-ul"></i></div>
+                <div class="kpi-body">
+                    <div class="kpi-label">Total general</div>
+                    <div class="kpi-value" id="kpiTotal">0</div>
+                    <div class="kpi-hint" id="kpiTotalHint">pases registrados</div>
+                </div>
+            </div>
+
+            <div class="kpi-card kpi-amber">
+                <div class="kpi-icon"><i class="fas fa-calculator"></i></div>
+                <div class="kpi-body">
+                    <div class="kpi-label">Promedio mensual</div>
+                    <div class="kpi-value" id="kpiPromedio">0</div>
+                    <div class="kpi-hint" id="kpiPromedioHint">pases por mes</div>
+                </div>
+            </div>
+
+            <div class="kpi-card kpi-emerald">
+                <div class="kpi-icon"><i class="fas fa-arrow-trend-up"></i></div>
+                <div class="kpi-body">
+                    <div class="kpi-label">Mes con más pases</div>
+                    <div class="kpi-value" id="kpiPico">—</div>
+                    <div class="kpi-hint" id="kpiPicoHint">sin registros</div>
+                </div>
+            </div>
+
+            <div class="kpi-card kpi-slate">
+                <div class="kpi-icon"><i class="fas fa-calendar-check"></i></div>
+                <div class="kpi-body">
+                    <div class="kpi-label">Meses con registros</div>
+                    <div class="kpi-value" id="kpiMeses">0</div>
+                    <div class="kpi-hint" id="kpiMesesHint">meses contabilizados</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- GRÁFICO -->
+        <section class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-chart-line"></i> Pases por mes</h3>
+                <div class="card-tools no-print">
+                    <label class="mini-check">
+                        <input type="checkbox" id="chkAcumulado" />
+                        <span>Ver acumulado</span>
+                    </label>
+                </div>
+            </div>
+            <div class="chart-wrap">
+                <canvas id="chartPases"></canvas>
+            </div>
+        </section>
+
+        <!-- TABLA MENSUAL -->
+        <section class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-table-list"></i> Detalle por mes</h3>
+                <div class="card-tools no-print">
+                    <span class="sub" style="font-size:0.78rem;color:#6b7280;">
+                        <i class="fas fa-circle-info"></i> Totales mensuales y acumulado
+                    </span>
+                </div>
+            </div>
+            <div class="tabla-wrapper">
+                <table class="detalle" id="tablaDetalle">
+                    <thead>
+                        <tr>
+                            <th>Mes</th>
+                            <th>Período</th>
+                            <th>Pases del mes</th>
+                            <th>Distribución</th>
+                            <th>% del total</th>
+                            <th>Acumulado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaBody"></tbody>
+                    <tfoot id="tablaFoot"></tfoot>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+<script>
+(function () {
+    'use strict';
+
+    // ============================================================
+    // 1. CONFIGURACIÓN FIREBASE
+    // ============================================================
+    const firebaseConfig = {
+        apiKey: "AIzaSyBiPiBIUTecqjifyZBqbrNw8aQNv7rwqwA",
+        authDomain: "pasedefensoria6.firebaseapp.com",
+        projectId: "pasedefensoria6",
+        storageBucket: "pasedefensoria6.firebasestorage.app",
+        messagingSenderId: "785250989941",
+        appId: "1:785250989941:web:1bfb35a5f954144dbb853c"
+    };
+
+    let db = null;
+    try {
+        firebase.initializeApp(firebaseConfig);
+        db = firebase.firestore();
+    } catch (e) {
+        console.error('Error al inicializar Firebase:', e);
+        alert('No se pudo conectar a la base de datos. Verifique su conexión.');
+    }
+
+    // ============================================================
+    // 2. CONSTANTES Y VARIABLES GLOBALES
+    // ============================================================
+    const URL_HISTORICOS = 'https://raw.githubusercontent.com/Defensoria6/pase-digital/refs/heads/main/datos.json';
+    const LS_HISTORICOS = 'reporteAcumuladoMensual.mostrarHistoricos';
+
+    const MESES_CORTO = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun',
+                         'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    const MESES_LARGO = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+                         'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+    let causasActuales = [];      // Firestore
+    let causasHistoricas = [];    // GitHub
+    let historicosCargados = false;
+    let mostrarHistoricos = leerPreferenciaHistoricos();
+
+    let chart = null;
+    let mesesData = [];           // [{ key, year, month, label, total }]
+
+    // DOM
+    const loadingScreen   = document.getElementById('loadingScreen');
+    const pageSubtitle    = document.getElementById('pageSubtitle');
+    const printSubtitle   = document.getElementById('printSubtitle');
+    const kpiTotal        = document.getElementById('kpiTotal');
+    const kpiTotalHint    = document.getElementById('kpiTotalHint');
+    const kpiPromedio     = document.getElementById('kpiPromedio');
+    const kpiPromedioHint = document.getElementById('kpiPromedioHint');
+    const kpiPico         = document.getElementById('kpiPico');
+    const kpiPicoHint     = document.getElementById('kpiPicoHint');
+    const kpiMeses        = document.getElementById('kpiMeses');
+    const kpiMesesHint    = document.getElementById('kpiMesesHint');
+    const tablaBody       = document.getElementById('tablaBody');
+    const tablaFoot       = document.getElementById('tablaFoot');
+    const chkHistoricos   = document.getElementById('chkHistoricos');
+    const historicosToggle= document.getElementById('historicosToggle');
+    const historicosCount = document.getElementById('historicosCount');
+    const chkAcumulado    = document.getElementById('chkAcumulado');
+
+    // ============================================================
+    // 3. FUNCIONES AUXILIARES
+    // ============================================================
+    function toDate(val) {
+        if (!val) return null;
+        if (val.toDate) return val.toDate();
+        if (val.seconds !== undefined) return new Date(val.seconds * 1000);
+        if (val._seconds !== undefined) return new Date(val._seconds * 1000);
+        if (val instanceof Date) return val;
+        if (typeof val === 'string') {
+            const iso = val.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            if (iso) return new Date(+iso[1], +iso[2] - 1, +iso[3]);
+            const dmy = val.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+            if (dmy) return new Date(+dmy[3], +dmy[2] - 1, +dmy[1]);
+        }
+        return new Date(val);
+    }
+
+    function esc(texto) {
+        return String(texto ?? '').replace(/[&<>"']/g, ch => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[ch]));
+    }
+
+    function leerPreferenciaHistoricos() {
+        try { return localStorage.getItem(LS_HISTORICOS) !== 'off'; }
+        catch (e) { return true; }
+    }
+
+    function guardarPreferenciaHistoricos(valor) {
+        try { localStorage.setItem(LS_HISTORICOS, valor ? 'on' : 'off'); }
+        catch (e) { /* sin almacenamiento */ }
+    }
+
+    function fmtFechaCorta(fecha) {
+        const d = new Date(fecha);
+        return String(d.getDate()).padStart(2, '0') + '/' +
+               String(d.getMonth() + 1).padStart(2, '0') + '/' +
+               d.getFullYear();
+    }
+
+    function formatearFechaHora(fecha) {
+        const d = new Date(fecha);
+        return fmtFechaCorta(d) + ' ' +
+               String(d.getHours()).padStart(2, '0') + ':' +
+               String(d.getMinutes()).padStart(2, '0');
+    }
+
+    function numFmt(n, decimales) {
+        return Number(n).toLocaleString('es-AR', {
+            minimumFractionDigits: decimales || 0,
+            maximumFractionDigits: decimales || 0
+        });
+    }
+
+    function capitalizar(texto) {
+        if (!texto) return '';
+        return texto.charAt(0).toUpperCase() + texto.slice(1);
+    }
+
+    // ============================================================
+    // 4. CARGA DE DATOS (Firestore + GitHub)
+    // ============================================================
+    async function cargarCausasFirestore() {
+        if (!db) return [];
+        try {
+            const snapshot = await db.collection('operador').get();
+            const lista = [];
+            snapshot.forEach(doc => {
+                const data = doc.data();
+                data.id = doc.id;
+                lista.push(data);
+            });
+            return lista;
+        } catch (error) {
+            console.error('Error cargando causas desde Firestore:', error);
+            return [];
+        }
+    }
+
+    function normalizarHistoricos(json) {
+        if (!json || typeof json !== 'object') return [];
+
+        let origen = json;
+        if (!Array.isArray(json)) {
+            const clavesConocidas = ['causas', 'datos', 'pases', 'historico', 'historicos', 'operador'];
+            origen = clavesConocidas.map(k => json[k]).find(v => v && typeof v === 'object')
+                  || Object.values(json).find(Array.isArray)
+                  || json;
+        }
+
+        const lista = Array.isArray(origen)
+            ? origen
+            : Object.entries(origen)
+                .filter(([, v]) => v && typeof v === 'object')
+                .map(([id, v]) => ({ id, ...v }));
+
+        return lista
+            .filter(c => c && typeof c === 'object')
+            .map((c, i) => ({ ...c, id: c.id || ('gh-' + i), origen: 'github' }));
+    }
+
+    async function cargarHistoricosGitHub() {
+        try {
+            const resp = await fetch(URL_HISTORICOS, { cache: 'no-cache' });
+            if (!resp.ok) throw new Error('HTTP ' + resp.status);
+            causasHistoricas = normalizarHistoricos(await resp.json());
+            historicosCargados = true;
+        } catch (error) {
+            console.error('Error cargando históricos desde GitHub:', error);
+            causasHistoricas = [];
+            historicosCargados = false;
+        }
+        return historicosCargados;
+    }
+
+    function claveDuplicado(c) {
+        const f = toDate(c.fechaPaseSecretario);
+        if (!c.numero || !f || isNaN(f.getTime())) return null;
+        return String(c.numero).trim().toLowerCase() + '|' +
+               f.getFullYear() + '-' +
+               String(f.getMonth() + 1).padStart(2, '0') + '-' +
+               String(f.getDate()).padStart(2, '0');
+    }
+
+    function combinarCausas() {
+        if (!mostrarHistoricos || causasHistoricas.length === 0) return causasActuales;
+
+        const vistas = new Set();
+        causasActuales.forEach(c => {
+            const k = claveDuplicado(c);
+            if (k) vistas.add(k);
+        });
+
+        const historicasSinDuplicar = causasHistoricas.filter(c => {
+            const k = claveDuplicado(c);
+            return !k || !vistas.has(k);
+        });
+
+        return causasActuales.concat(historicasSinDuplicar);
+    }
+
+    function actualizarIndicadorHistoricos() {
+        chkHistoricos.checked = mostrarHistoricos;
+        historicosToggle.classList.toggle('is-off', !mostrarHistoricos);
+        historicosToggle.classList.toggle('is-error', mostrarHistoricos && !historicosCargados);
+
+        if (historicosCargados) {
+            historicosCount.textContent = causasHistoricas.length.toLocaleString('es-AR');
+            historicosToggle.title = 'Mostrar u ocultar los pases históricos guardados en GitHub';
+        } else if (mostrarHistoricos) {
+            historicosCount.textContent = 'sin conexión';
+            historicosToggle.title = 'No se pudieron cargar los históricos de GitHub.';
+        } else {
+            historicosCount.textContent = '';
+        }
+    }
+
+    // ============================================================
+    // 5. AGRUPACIÓN POR MES
+    // ============================================================
+    function calcularMeses() {
+        const lista = combinarCausas();
+        const mapa = {};
+
+        lista.forEach(c => {
+            const fecha = toDate(c.fechaPaseSecretario);
+            if (!fecha || isNaN(fecha.getTime())) return;
+
+            const year = fecha.getFullYear();
+            const month = fecha.getMonth();
+            const key = year + '-' + String(month + 1).padStart(2, '0');
+
+            if (!mapa[key]) {
+                mapa[key] = {
+                    key: key,
+                    year: year,
+                    month: month,
+                    label: MESES_CORTO[month] + ' ' + year,
+                    total: 0
+                };
+            }
+            mapa[key].total += 1;
+        });
+
+        return Object.values(mapa).sort((a, b) => {
+            if (a.year !== b.year) return a.year - b.year;
+            return a.month - b.month;
+        });
+    }
+
+    // ============================================================
+    // 6. RENDER PRINCIPAL
+    // ============================================================
+    function renderizar() {
+        mesesData = calcularMeses();
+
+        const fuenteDatos = (mostrarHistoricos && historicosCargados)
+            ? 'Actuales + históricos'
+            : 'Solo datos actuales';
+
+        pageSubtitle.textContent = `Totales mensuales · ${fuenteDatos}`;
+        printSubtitle.textContent =
+            'Fecha de emisión: ' + formatearFechaHora(new Date()) +
+            '   |   Fuente: ' + fuenteDatos;
+
+        actualizarIndicadorHistoricos();
+        renderKpis();
+        renderGrafico();
+        renderTabla();
+    }
+
+    // ============================================================
+    // 7. KPIs
+    // ============================================================
+    function renderKpis() {
+        const totalGeneral = mesesData.reduce((acc, m) => acc + m.total, 0);
+        const cantidadMeses = mesesData.length;
+        const promedio = cantidadMeses > 0 ? totalGeneral / cantidadMeses : 0;
+
+        let pico = null;
+        mesesData.forEach(m => {
+            if (!pico || m.total > pico.total) pico = m;
+        });
+
+        kpiTotal.textContent = numFmt(totalGeneral);
+        kpiTotalHint.textContent = cantidadMeses + ' mes(es) contabilizado(s)';
+
+        kpiPromedio.textContent = numFmt(promedio, 0);
+        kpiPromedioHint.textContent = 'pases por mes';
+
+        if (pico && pico.total > 0) {
+            kpiPico.innerHTML = numFmt(pico.total) +
+                ' <small>' + pico.label + '</small>';
+            kpiPicoHint.textContent = totalGeneral > 0
+                ? numFmt((pico.total / totalGeneral) * 100, 1) + '% del total general'
+                : '';
+        } else {
+            kpiPico.textContent = '—';
+            kpiPicoHint.textContent = 'sin registros';
+        }
+
+        kpiMeses.textContent = numFmt(cantidadMeses);
+        kpiMesesHint.textContent = 'meses con actividad';
+    }
+
+    // ============================================================
+    // 8. GRÁFICO LINEAL MENSUAL / ACUMULADO
+    // ============================================================
+    function renderGrafico() {
+        const canvas = document.getElementById('chartPases');
+        const ctx = canvas.getContext('2d');
+
+        const labels = mesesData.map(m => m.label);
+        const totales = mesesData.map(m => m.total);
+
+        // Acumulado progresivo
+        let acc = 0;
+        const acumulados = totales.map(v => (acc += v));
+
+        // Serie a mostrar según el toggle
+        const usarAcumulado = chkAcumulado.checked;
+        const serie = usarAcumulado ? acumulados : totales;
+        const nombreSerie = usarAcumulado ? 'Acumulado mensual' : 'Pases del mes';
+
+        const maxValor = Math.max(1, ...serie);
+        const totalGeneral = totales.reduce((a, b) => a + b, 0);
+        const promedioMensual = totales.length ? totalGeneral / totales.length : 0;
+
+        if (chart) {
+            chart.destroy();
+            chart = null;
+        }
+
+        chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: nombreSerie,
+                        data: serie,
+                        borderColor: '#2563eb',
+                        borderWidth: 3,
+                        tension: 0.3,
+                        fill: true,
+                        backgroundColor: function (context) {
+                            const c = context.chart;
+                            const area = c.chartArea;
+                            if (!area) return 'rgba(37, 99, 235, 0.12)';
+                            const g = c.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+                            g.addColorStop(0, 'rgba(37, 99, 235, 0.30)');
+                            g.addColorStop(0.6, 'rgba(37, 99, 235, 0.08)');
+                            g.addColorStop(1, 'rgba(37, 99, 235, 0.01)');
+                            return g;
+                        },
+                        pointRadius: 6,
+                        pointHoverRadius: 10,
+                        pointBackgroundColor: '#ffffff',
+                        pointBorderColor: '#2563eb',
+                        pointBorderWidth: 2.5,
+                        pointHitRadius: 20
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 600, easing: 'easeOutQuart' },
+                interaction: { mode: 'index', intersect: false },
+                layout: { padding: { top: 22, right: 6, bottom: 0, left: 0 } },
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top',
+                        align: 'end',
+                        labels: {
+                            usePointStyle: true,
+                            pointStyle: 'circle',
+                            boxWidth: 9,
+                            boxHeight: 9,
+                            padding: 16,
+                            color: '#374151',
+                            font: { family: 'Inter', size: 12, weight: '600' }
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(17, 24, 39, 0.95)',
+                        titleColor: '#ffffff',
+                        bodyColor: '#e5e7eb',
+                        titleFont: { family: 'Inter', size: 13, weight: '700' },
+                        bodyFont: { family: 'Inter', size: 12, weight: '500' },
+                        padding: 12,
+                        cornerRadius: 8,
+                        boxPadding: 5,
+                        callbacks: {
+                            title: function (items) {
+                                return items[0].label;
+                            },
+                            label: function (item) {
+                                const i = item.dataIndex;
+                                const m = mesesData[i];
+                                if (!m) return '';
+                                if (usarAcumulado) {
+                                    const pct = totalGeneral > 0 ? ((acumulados[i] / totalGeneral) * 100).toFixed(1) : '0.0';
+                                    return ` Acumulado: ${acumulados[i]}  (${pct}% del total)`;
+                                }
+                                const pct = totalGeneral > 0 ? ((m.total / totalGeneral) * 100).toFixed(1) : '0.0';
+                                return [
+                                    ` Pases del mes: ${m.total}`,
+                                    ` % del total: ${pct}%`,
+                                    ` Acumulado: ${acumulados[i]}`
+                                ];
+                            }
+                        }
+                    },
+                    datalabels: {
+                        display: function () { return true; },
+                        align: 'top',
+                        offset: 8,
+                        clamp: true,
+                        color: '#1e3a8a',
+                        backgroundColor: 'rgba(255,255,255,0.88)',
+                        borderRadius: 4,
+                        padding: { top: 1, bottom: 1, left: 3, right: 3 },
+                        font: { family: 'Inter', size: 10, weight: '700' },
+                        formatter: function (value) {
+                            return numFmt(value);
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        border: { color: '#e5e7eb' },
+                        ticks: {
+                            autoSkip: false,
+                            maxRotation: 45,
+                            minRotation: 0,
+                            color: '#4b5563',
+                            font: { family: 'Inter', size: 10, weight: '600' },
+                            padding: 4
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        border: { display: false },
+                        grid: { color: '#f1f5f9', drawTicks: false },
+                        ticks: {
+                            precision: 0,
+                            stepSize: maxValor <= 10 ? 1 : undefined,
+                            color: '#4b5563',
+                            font: { family: 'Inter', size: 11, weight: '600' },
+                            padding: 8
+                        },
+                        title: {
+                            display: true,
+                            text: usarAcumulado ? 'Pases acumulados' : 'Pases por mes',
+                            color: '#6b7280',
+                            font: { family: 'Inter', size: 11, weight: '700' },
+                            padding: { bottom: 6 }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // ============================================================
+    // 9. TABLA MENSUAL
+    // ============================================================
+    function renderTabla() {
+        const totalGeneral = mesesData.reduce((acc, m) => acc + m.total, 0);
+        const maxValor = Math.max(1, ...mesesData.map(m => m.total));
+
+        if (mesesData.length === 0) {
+            tablaBody.innerHTML = '<tr><td colspan="6" class="empty-msg">Sin datos para mostrar.</td></tr>';
+            tablaFoot.innerHTML = '';
+            return;
+        }
+
+        let html = '';
+        let acumulado = 0;
+
+        mesesData.forEach(m => {
+            acumulado += m.total;
+            const pct = totalGeneral > 0 ? (m.total / totalGeneral) * 100 : 0;
+            const ancho = maxValor > 0 ? (m.total / maxValor) * 100 : 0;
+
+            html += `
+                <tr>
+                    <td>${esc(m.label)}</td>
+                    <td class="celda-mes">${MESES_LARGO[m.month]} ${m.year}</td>
+                    <td class="celda-total">${numFmt(m.total)}</td>
+                    <td>
+                        <span class="barra-mini">
+                            <span style="width:${ancho.toFixed(1)}%"></span>
+                        </span>
+                    </td>
+                    <td>${numFmt(pct, 1)}%</td>
+                    <td>${numFmt(acumulado)}</td>
+                </tr>
+            `;
+        });
+
+        tablaBody.innerHTML = html;
+
+        tablaFoot.innerHTML = `
+            <tr>
+                <td colspan="2">TOTAL GENERAL</td>
+                <td>${numFmt(totalGeneral)}</td>
+                <td></td>
+                <td>100%</td>
+                <td>${numFmt(totalGeneral)}</td>
+            </tr>
+        `;
+    }
+
+    // ============================================================
+    // 10. TOGGLE ACUMULADO
+    // ============================================================
+    chkAcumulado.addEventListener('change', () => {
+        renderGrafico();
+    });
+
+    // ============================================================
+    // 11. TOGGLE HISTÓRICOS
+    // ============================================================
+    chkHistoricos.addEventListener('change', async () => {
+        mostrarHistoricos = chkHistoricos.checked;
+        guardarPreferenciaHistoricos(mostrarHistoricos);
+
+        if (mostrarHistoricos && !historicosCargados) {
+            historicosToggle.classList.add('is-loading');
+            await cargarHistoricosGitHub();
+            historicosToggle.classList.remove('is-loading');
+        }
+        renderizar();
+    });
+
+    // ============================================================
+    // 12. EXPORTAR PNG E IMPRIMIR
+    // ============================================================
+    document.getElementById('btnExportPng').addEventListener('click', () => {
+        if (!chart) return;
+
+        const origen = chart.canvas;
+        const canvasTmp = document.createElement('canvas');
+        canvasTmp.width = origen.width;
+        canvasTmp.height = origen.height;
+        const ctxTmp = canvasTmp.getContext('2d');
+        ctxTmp.fillStyle = '#ffffff';
+        ctxTmp.fillRect(0, 0, canvasTmp.width, canvasTmp.height);
+        ctxTmp.drawImage(origen, 0, 0);
+
+        const enlace = document.createElement('a');
+        const hoy = new Date();
+        const fecha = hoy.getFullYear() + '-' +
+                      String(hoy.getMonth() + 1).padStart(2, '0') + '-' +
+                      String(hoy.getDate()).padStart(2, '0');
+        enlace.download = `reporte-acumulado-mensual-${fecha}.png`;
+        enlace.href = canvasTmp.toDataURL('image/png');
+        enlace.click();
+    });
+
+    document.getElementById('btnPrint').addEventListener('click', () => {
+        window.print();
+    });
+
+    // ============================================================
+    // 13. INICIALIZACIÓN
+    // ============================================================
+    document.addEventListener('DOMContentLoaded', async () => {
+        const [actuales] = await Promise.all([
+            cargarCausasFirestore(),
+            mostrarHistoricos ? cargarHistoricosGitHub() : Promise.resolve()
+        ]);
+
+        causasActuales = actuales;
+        loadingScreen.style.display = 'none';
+        renderizar();
+    });
+
+})();
+</script>
+
+</body>
+</html>
