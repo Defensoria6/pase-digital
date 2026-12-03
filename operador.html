@@ -251,6 +251,23 @@ tr.row-empleado-ausente td strong{color:#6b7280 !important;text-decoration:line-
 .kpi-card.abs .num{color:#4b5563}
 .kpi-card.abs .lbl{color:#4b5563}
 
+/* Tablas de equidad (Nuevo Patrocinio / Form CEJUME) */
+.equity-table{width:100%;font-size:.8rem;border-collapse:separate;border-spacing:0;min-width:0}
+.equity-table thead th{background:linear-gradient(135deg,#f8fafc,#f1f5f9);color:#475569;font-weight:800;font-size:.62rem;text-transform:uppercase;letter-spacing:.4px;padding:10px 8px;border-bottom:2px solid var(--border);text-align:center;white-space:nowrap}
+.equity-table thead th:first-child{text-align:left}
+.equity-table tbody td{padding:8px;border-bottom:1px solid var(--border);font-size:.8rem;vertical-align:middle}
+.equity-table tbody td:first-child{text-align:left;font-weight:700}
+.equity-table tbody td:not(:first-child){text-align:center;font-weight:800;color:var(--primary-dark)}
+.equity-table tbody tr{transition:background .15s}
+.equity-table tbody tr:hover{background:#f8fafc}
+.equity-table tbody tr:last-child td{border-bottom:none}
+.equity-table .total-row{background:linear-gradient(135deg,#eef2ff,#e0e7ff);font-weight:800}
+.equity-table .total-row td{color:var(--primary-dark);border-bottom:none;border-top:2px solid var(--primary-light)}
+.equity-table .total-col{color:var(--primary);font-size:.9rem}
+.equity-table .next-badge{display:inline-block;background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:999px;font-size:.58rem;font-weight:800;margin-left:4px;letter-spacing:.2px}
+.equity-table tr.row-next{background:#fff7ed}
+.equity-table tr.row-next td:first-child{color:#9a3412}
+
 .modal-modern .modal-content{border-radius:24px;border:none;box-shadow:var(--shadow-lg);overflow:hidden}
 .modal-modern .modal-header{background:linear-gradient(135deg,#1e1b4b,#4338ca);color:#fff;padding:1.2rem 1.8rem;border:none}
 .modal-modern .modal-header .btn-close{filter:brightness(0) invert(1);opacity:.8}
@@ -397,6 +414,37 @@ tr.row-empleado-ausente td strong{color:#6b7280 !important;text-decoration:line-
     </div>
   </div>
 
+  <!-- PANEL TABLAS EQUIDAD (NUEVO) -->
+  <div class="card collapsible-panel" id="tablasEquidadPanel">
+    <div class="collapsible-header" tabindex="0" role="button" aria-expanded="false" aria-controls="tablasEquidadBody">
+      <div class="card-title mb-0"><i class="bi bi-table"></i> Tablas de Equidad · Nuevo Patrocinio &amp; Form CEJUME</div>
+      <i class="bi bi-chevron-down collapsible-chevron"></i>
+    </div>
+    <div class="collapsible-body" id="tablasEquidadBody">
+      <div class="collapsible-inner">
+        <div class="collapsible-content">
+          <div class="row g-3">
+            <div class="col-lg-6">
+              <div class="p-3" style="border:1px solid var(--border);border-radius:14px;background:#fafaff;">
+                <h6 class="fw-bold mb-2" style="font-size:.85rem;color:var(--primary-dark);"><i class="bi bi-people-fill"></i> Nuevo Patrocinio</h6>
+                <div class="table-wrap" id="tablaNPContainer"></div>
+              </div>
+            </div>
+            <div class="col-lg-6">
+              <div class="p-3" style="border:1px solid var(--border);border-radius:14px;background:#fafaff;">
+                <h6 class="fw-bold mb-2" style="font-size:.85rem;color:var(--primary-dark);"><i class="bi bi-file-earmark-text-fill"></i> Form CEJUME · Año <span id="anioCejume"></span></h6>
+                <div class="table-wrap" id="tablaFCContainer"></div>
+              </div>
+            </div>
+          </div>
+          <div class="mt-2" style="font-size:.7rem;color:var(--muted);">
+            <i class="bi bi-info-circle"></i> Estas tablas se calculan con los pases históricos y los pases actuales. El empleado con menor carga recibe el próximo pase del tipo correspondiente.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- PANEL FILTROS COLAPSABLE -->
   <div class="card collapsible-panel" id="filterPanel">
     <div class="collapsible-header" tabindex="0" role="button" aria-expanded="false" aria-controls="filterPanelBody">
@@ -481,7 +529,6 @@ tr.row-empleado-ausente td strong{color:#6b7280 !important;text-decoration:line-
               <label class="form-label">Tipo de causa *</label>
               <input type="text" id="inpTipo" class="form-control" list="tiposList" required autocomplete="off" placeholder="Buscar o seleccionar…" />
               <datalist id="tiposList"></datalist>
-              <!-- NUEVO: campo para agregar nuevo tipo cuando se selecciona "Otro" -->
               <div id="nuevoTipoContainer" style="display:none;margin-top:8px;">
                 <label class="form-label" style="color:var(--primary-dark);">Especifique el nuevo tipo *</label>
                 <div class="d-flex gap-2">
@@ -609,7 +656,7 @@ tr.row-empleado-ausente td strong{color:#6b7280 !important;text-decoration:line-
   </div>
 </div>
 
-<!-- MODAL REPORTE POR DIMENSIONES (NUEVO) -->
+<!-- MODAL REPORTE POR DIMENSIONES -->
 <div class="modal fade modal-modern" id="modalReporteDimensiones" tabindex="-1">
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
@@ -805,19 +852,15 @@ function getEmpName(id){ const e=CONFIG.empleados.find(x=>x.id===id); return e?e
 function getSecName(id){ const s=CONFIG.secretarios.find(x=>x.id===id); return s?s.nombre:'—'; }
 function esNumeroValido(num){ if(!num||typeof num!=='string') return false; const t=num.trim(); return t!=='' && !t.includes('undefined') && !t.includes('null'); }
 function estaEmpleadoAusente(id){ return state.empleadosAusentes.includes(id); }
-// Empleados excluidos de toda asignación (aunque no estén marcados como ausentes)
-const EMPLEADOS_EXCLUIDOS = ['emp10']; // Ortega Lucia Noemi
-// El operador con sesión activa (clave usada) no recibe pases: se excluye automáticamente su empleado
+const EMPLEADOS_EXCLUIDOS = ['emp10'];
 const OPERADOR_EMPLEADO = {
-  'Cardozo Raquel':'emp3',      // Cardozo Maria Raquel
-  'Cedron Noelia':'emp4',       // Cedron Noelia
-  'Fioravante Rómulo':'emp6',   // Fioravante Rómulo
-  'Gonzalez Misael':'emp7',     // Gonzalez Alberto Misael
-  'Pablos Patricia':'emp11'     // Pablos Patricia Tamara
-  // 'Boillat Enrique': sin empleado equivalente en la lista
+  'Cardozo Raquel':'emp3',
+  'Cedron Noelia':'emp4',
+  'Fioravante Rómulo':'emp6',
+  'Gonzalez Misael':'emp7',
+  'Pablos Patricia':'emp11'
 };
 function esOperadorActivo(id){ return !!currentOperator && OPERADOR_EMPLEADO[currentOperator] === id; }
-// Exclusiones por tipo de tarea (se configuran en la solapa "Exclusiones" del panel de Secretarios)
 function estaExcluidoDeTipo(empId, tipo){
   if(!tipo) return false;
   const lista = (state.exclusiones || {})[empId];
@@ -928,8 +971,7 @@ function renderAusenciasModal(){
 }
 
 // ============================================================
-// AUSENCIAS EMPLEADOS (misma lógica que el panel del Secretario)
-// Se guardan en operador/secretario_config -> empleados: [{id, ausente, fechaReintegro}]
+// AUSENCIAS EMPLEADOS
 // ============================================================
 async function toggleAusenciaEmpleado(empId){
   if(!Array.isArray(state.empleadosCfg) || state.empleadosCfg.length === 0){
@@ -941,11 +983,11 @@ async function toggleAusenciaEmpleado(empId){
 
   e.ausente = !e.ausente;
   e.fechaReintegro = e.ausente ? null : new Date().toISOString();
-  // Se actualiza antes de guardar para que el listener de Firestore no duplique el aviso
   state.empleadosAusentes = state.empleadosCfg.filter(x => x.ausente === true).map(x => x.id);
   renderAusenciasEmpleadosModal();
   renderPreview();
   renderRecientes();
+  renderTablasEquidad();
 
   try{
     await db.collection('operador').doc('secretario_config').set({empleados: state.empleadosCfg},{merge:true});
@@ -959,6 +1001,7 @@ async function toggleAusenciaEmpleado(empId){
     renderAusenciasEmpleadosModal();
     renderPreview();
     renderRecientes();
+    renderTablasEquidad();
     showToast('Error al guardar config','danger');
   }
 }
@@ -1019,7 +1062,7 @@ function renderSecretariosEstado(){
 }
 
 // ============================================================
-// ROTACIÓN CON AUSENCIAS
+// ROTACIÓN
 // ============================================================
 function getSortedEmployees(){ return [...CONFIG.empleados].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es',{sensitivity:'base'})); }
 function getSortedSecretarios(){ return [...CONFIG.secretarios].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es',{sensitivity:'base'})); }
@@ -1057,16 +1100,7 @@ function getNextSecretarioSinSideEffects(){
 }
 
 // ============================================================
-// ASIGNACIÓN POR MENOR CARGA (según las tablas del panel de Secretarios)
-//  - Nuevo patrocinio .................. columna "Total" de la tabla Nuevo Patrocinio
-//                                         (N.P. + N.P. Violencia Familiar de cada empleado)
-//  - Nuevo patrocinio Violencia Familiar . columna "N.P.V.F." de la misma tabla
-//  - CEJUME Formulario ................. total del año en curso de la tabla FormCEJUME
-// En los tres casos recibe el pase el empleado DISPONIBLE (no ausente, no excluido, que no sea
-// el operador con sesión abierta) con MENOR cantidad. Si hay empate, el primero en orden alfabético.
-// Los contadores se calculan siempre sobre los pases ya registrados (no hay turno guardado), por lo
-// que si alguien tiene más carga que el resto, los pases siguientes van a quien tiene menos
-// hasta equilibrarlos.
+// EQUIDAD (menor carga) — histórico + pases actuales
 // ============================================================
 const TIPO_NP = 'nuevo patrocinio';
 const TIPO_NPVF = 'nuevo patrocinio violencia familiar';
@@ -1074,7 +1108,6 @@ const TIPO_FC = 'cejume formulario';
 function normTipoEq(t){ return (t||'').toString().trim().toLowerCase().replace(/\s+/g,' '); }
 function esTipoPorEquidad(tipo){ const t = normTipoEq(tipo); return t===TIPO_NP || t===TIPO_NPVF || t===TIPO_FC; }
 function fechaCausaEq(c){ const f = c.fechaAsignacion || c.fechaPaseSecretario; if(!f) return null; const d = new Date(f); return isNaN(d.getTime()) ? null : d; }
-// Misma cuenta que muestra el panel del Secretario
 function contarCausasEquidad(tipo, empId){
   const t = normTipoEq(tipo);
   const anio = new Date().getFullYear();
@@ -1088,8 +1121,23 @@ function contarCausasEquidad(tipo, empId){
     }
     const delEmp = (c.empleadoAsignado === empId || c.empleadoOriginal === empId);
     if(!delEmp) return false;
-    if(t === TIPO_NPVF) return ct === TIPO_NPVF;      // columna "N.P.V.F."
-    return ct === TIPO_NP || ct === TIPO_NPVF;         // columna "Total" (normal + violencia)
+    if(t === TIPO_NPVF) return ct === TIPO_NPVF;
+    return ct === TIPO_NP || ct === TIPO_NPVF;
+  }).length;
+}
+// Cuenta por tipo específico (para tablas)
+function contarCausasPorTipoEspecifico(tipoEspecifico, empId){
+  const anio = new Date().getFullYear();
+  const t = normTipoEq(tipoEspecifico);
+  return state.causas.filter(c => {
+    const ct = normTipoEq(c.tipo);
+    if(ct !== t) return false;
+    if(t === TIPO_FC){
+      const d = fechaCausaEq(c);
+      if(!d || d.getFullYear() !== anio) return false;
+      return (c.empleadoAsignado || c.empleadoOriginal || c.empleadoId || null) === empId;
+    }
+    return c.empleadoAsignado === empId || c.empleadoOriginal === empId;
   }).length;
 }
 function etiquetaEquidad(tipo){
@@ -1104,7 +1152,7 @@ function getNextEmployeePorTipo(tipo){
   const cantidades = {};
   sorted.forEach(e => { cantidades[e.id] = contarCausasEquidad(tipo, e.id); });
   let mejor = null, mejorCant = Infinity;
-  disponibles.forEach(e => {            // 'disponibles' está en orden alfabético → desempata el primero
+  disponibles.forEach(e => {
     const n = cantidades[e.id];
     if(n < mejorCant){ mejor = e; mejorCant = n; }
   });
@@ -1116,7 +1164,6 @@ function getEmpleadoParaPase(tipo){
   return esTipoPorEquidad(tipo) ? getNextEmployeePorTipo(tipo) : getNextEmployeeSinSideEffects(tipo);
 }
 
-// Al elegir un tipo por carga se vuelven a leer los pases, para no sugerir con datos viejos
 let _ultimoRefrescoEq = 0;
 async function refrescarCargaEquidad(){
   const tipo = document.getElementById('inpTipo')?.value || '';
@@ -1125,6 +1172,7 @@ async function refrescarCargaEquidad(){
   _ultimoRefrescoEq = Date.now();
   await loadState();
   renderPreview();
+  renderTablasEquidad();
 }
 
 async function guardarConfiguracion(){
@@ -1185,7 +1233,6 @@ function iniciarListenerEmpleadosAusentes(){
       state.empleadosCfg = empCfg;
       state.empleadosAusentes = empCfg.filter(e => e.ausente === true).map(e => e.id);
 
-      // Exclusiones por tipo de tarea
       const exclPrev = state.exclusiones || {};
       const exclNuevo = doc.data().exclusionesTipo || {};
       state.exclusiones = exclNuevo;
@@ -1206,13 +1253,14 @@ function iniciarListenerEmpleadosAusentes(){
         renderAusenciasEmpleadosModal();
         renderPreview();
         renderRecientes();
+        renderTablasEquidad();
       }
     }
   }, err => console.error('Listener secretario_config:', err));
 }
 
 // ============================================================
-// TIPOS PERSONALIZADOS (Firestore)
+// TIPOS PERSONALIZADOS
 // ============================================================
 async function cargarTiposPersonalizados(){
   try{
@@ -1235,7 +1283,6 @@ async function guardarNuevoTipo(){
   if(!nuevoTipo){ showToast('Escriba el nuevo tipo','warning'); return; }
   if(nuevoTipo.length < 3){ showToast('El tipo debe tener al menos 3 caracteres','warning'); return; }
 
-  // Si ya existe en el listado actual
   const existente = CONFIG.tipos.find(t => t.toLowerCase() === nuevoTipo.toLowerCase());
   if(existente){
     showToast(`El tipo "${existente}" ya existe en el listado`,'info');
@@ -1245,21 +1292,18 @@ async function guardarNuevoTipo(){
     return;
   }
 
-  // Agregar a CONFIG.tipos y al datalist
   CONFIG.tipos.push(nuevoTipo);
   const tiposList = document.getElementById('tiposList');
   const o = document.createElement('option');
   o.value = nuevoTipo;
   tiposList.appendChild(o);
 
-  // Seleccionar automáticamente
   document.getElementById('inpTipo').value = nuevoTipo;
   document.getElementById('nuevoTipoContainer').style.display = 'none';
   document.getElementById('inpNuevoTipo').value = '';
 
   showToast(`✅ Tipo "${nuevoTipo}" agregado al listado`,'success');
 
-  // Persistir en Firestore
   try{
     await db.collection('operador').doc('tipos_custom').set({
       tipos: firebase.firestore.FieldValue.arrayUnion(nuevoTipo)
@@ -1290,13 +1334,11 @@ async function registrarCausa(num, tipo, obs, nivel, accion, motivo, dependencia
   let asignacionManual=false, empleadoSugerido=null, secretarioSugerido=null;
 
   if(accion === 'asignar'){
-    // N.P. / N.P.V.F. / CEJUME Formulario: se vuelven a leer los pases justo antes de asignar,
-    // para que el empleado con menor carga se calcule con los datos más recientes
+    // Pases por equidad: se vuelven a leer los datos justo antes de asignar
     if(esTipoPorEquidad(tipo)) await loadState();
     const emp = getEmpleadoParaPase(tipo);
     const sec = getNextSecretarioSinSideEffects();
 
-    // Elecciones manuales del operador (vacío = respetar la rotación)
     const manualEmpId = manual && manual.empleadoId ? manual.empleadoId : null;
     const manualSecId = manual && manual.secretarioId ? manual.secretarioId : null;
     if(manualEmpId && empleadoNoAsignable(manualEmpId, tipo)){
@@ -1333,13 +1375,10 @@ async function registrarCausa(num, tipo, obs, nivel, accion, motivo, dependencia
     if(secCambiado) notas.push(`secretario elegido manualmente (sugerido: ${sugSecId ? getSecName(sugSecId) : 'nadie'})`);
     if(notas.length) accionHist += ' · ' + notas.join('; ');
 
-    // El turno de rotación solo avanza si se respetó la sugerencia; si el operador
-    // eligió a otra persona, quien correspondía por turno conserva su lugar.
     if(emp.empleado && !emp.porTipo && !empCambiado) state.lastEmployeeIndex = emp.newIndex;
     if(sec.secretario && !secCambiado) state.lastIndex = sec.newIndex;
     await guardarConfiguracion();
   } else if(accion === 'directo'){
-    // PASE DIRECTO: va a Secretaría sin empleado; el secretario lo gestiona desde su panel de pases directos
     const sec = getNextSecretarioSinSideEffects();
     const manualSecId = manual && manual.secretarioId ? manual.secretarioId : null;
     if(manualSecId && estaSecretarioAusente(manualSecId, now)){
@@ -1355,7 +1394,6 @@ async function registrarCausa(num, tipo, obs, nivel, accion, motivo, dependencia
     const secNombre = secretarioId ? getSecName(secretarioId) : 'Sin secretario';
     accionHist = `Pase directo a Secretario (sin empleado) — Secretario: ${secNombre}` +
       (secCambiado ? ` · secretario elegido manualmente (sugerido: ${sugSecId ? getSecName(sugSecId) : 'nadie'})` : '');
-    // El turno de rotación solo avanza si se respetó la sugerencia
     if(sec.secretario && !secCambiado) state.lastIndex = sec.newIndex;
     await guardarConfiguracion();
   } else if(accion === 'devolver'){
@@ -1487,7 +1525,7 @@ function limpiarFiltrosPanel(){
 // ============================================================
 // RENDER
 // ============================================================
-function render(){ renderPreview(); renderKPIs(); renderRecientes(); renderRechazados(); renderSecretariosEstado(); }
+function render(){ renderPreview(); renderKPIs(); renderTablasEquidad(); renderRecientes(); renderRechazados(); renderSecretariosEstado(); }
 
 function motivoNoAsignable(id, tipo){
   if(estaEmpleadoAusente(id)) return 'ausente';
@@ -1511,7 +1549,6 @@ function renderPreview(){
   const hintS = document.getElementById('previewSecretarioPos');
   if(!selE || !selS) return;
 
-  // Selección manual vigente (vacío = automático). Si dejó de estar disponible, se vuelve a automático.
   let curE = selE.value, curS = selS.value;
   if(curE && empleadoNoAsignable(curE, tipo)){
     showToast(`⚠️ ${getEmpName(curE)} ya no está disponible para este pase — se volvió a la asignación automática`,'warning');
@@ -1522,7 +1559,6 @@ function renderPreview(){
     curS = '';
   }
 
-  // Empleado
   const autoE = emp.empleado ? `⟳ Automático · ${emp.empleado.nombre}` : '⚠️ Sin empleados disponibles (elija uno)';
   setSelectHtml(selE,
     `<option value="">${autoE}</option><optgroup label="Elegir manualmente">` +
@@ -1539,7 +1575,6 @@ function renderPreview(){
     hintE.textContent = emp.hint ? emp.hint : (emp.porTipo ? `${emp.cantidad} en ${emp.etiqueta}` : `Turno ${emp.position} de ${emp.total} disponibles`);
   } else { hintE.textContent = ''; }
 
-  // Secretario
   const autoS = sec.secretario ? `⟳ Automático · ${sec.secretario.nombre}` : '⚠️ Sin secretarios disponibles (elija uno)';
   setSelectHtml(selS,
     `<option value="">${autoS}</option><optgroup label="Elegir manualmente">` +
@@ -1608,6 +1643,117 @@ function renderKPIs(){
   html += `<div class="kpi-card dev" title="Devueltos"><div class="num">${devueltos}</div><div class="lbl">Devueltos</div></div>`;
 
   panel.innerHTML = html;
+}
+
+// ============================================================
+// TABLAS DE EQUIDAD (Nuevo Patrocinio + Form CEJUME)
+// Coinciden con el panel del Secretario porque se calculan
+// con los mismos datos (histórico + pases actuales en Firestore)
+// ============================================================
+function renderTablasEquidad(){
+  const contNP = document.getElementById('tablaNPContainer');
+  const contFC = document.getElementById('tablaFCContainer');
+  const anioEl = document.getElementById('anioCejume');
+  const anio = new Date().getFullYear();
+  if(anioEl) anioEl.textContent = anio;
+  if(!contNP || !contFC) return;
+
+  const empleados = getSortedEmployees();
+
+  // Pre-calcular contadores por empleado (una sola pasada por tipo)
+  const countNP = {}, countNPVF = {}, countFC = {};
+  empleados.forEach(e => { countNP[e.id] = 0; countNPVF[e.id] = 0; countFC[e.id] = 0; });
+
+  state.causas.forEach(c => {
+    const ct = normTipoEq(c.tipo);
+    if(ct !== TIPO_NP && ct !== TIPO_NPVF && ct !== TIPO_FC) return;
+
+    const empId = c.empleadoAsignado || c.empleadoOriginal || c.empleadoId;
+    if(!empId) return;
+
+    if(ct === TIPO_NP){
+      if(countNP[empId] !== undefined) countNP[empId]++;
+    } else if(ct === TIPO_NPVF){
+      if(countNPVF[empId] !== undefined) countNPVF[empId]++;
+    } else if(ct === TIPO_FC){
+      const d = fechaCausaEq(c);
+      if(d && d.getFullYear() === anio && countFC[empId] !== undefined) countFC[empId]++;
+    }
+  });
+
+  // Totales
+  let totalNP = 0, totalNPVF = 0, totalFC = 0;
+  empleados.forEach(e => { totalNP += countNP[e.id]; totalNPVF += countNPVF[e.id]; totalFC += countFC[e.id]; });
+
+  // -------- Tabla Nuevo Patrocinio --------
+  const filasNP = empleados.map(e => {
+    const np = countNP[e.id];
+    const npvf = countNPVF[e.id];
+    return { e, np, npvf, total: np + npvf, aus: estaEmpleadoAusente(e.id) };
+  });
+
+  const totalesNP = filasNP.map(f => f.total);
+  const minTotalNP = Math.min(...totalesNP);
+
+  contNP.innerHTML = `<table class="equity-table">
+    <thead>
+      <tr>
+        <th>Empleado</th>
+        <th>N.P.</th>
+        <th>N.P.V.F.</th>
+        <th>Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${filasNP.map(f => {
+        const esNext = f.total === minTotalNP && !f.aus;
+        return `<tr class="${esNext ? 'row-next' : ''}">
+          <td>${f.e.nombre}${f.aus ? ' <span class="badge-bloqueado">AUSENTE</span>' : ''}${esNext ? ' <span class="next-badge">PRÓXIMO</span>' : ''}</td>
+          <td>${f.np}</td>
+          <td>${f.npvf}</td>
+          <td class="total-col">${f.total}</td>
+        </tr>`;
+      }).join('')}
+      <tr class="total-row">
+        <td>TOTAL</td>
+        <td>${totalNP}</td>
+        <td>${totalNPVF}</td>
+        <td>${totalNP + totalNPVF}</td>
+      </tr>
+    </tbody>
+  </table>`;
+
+  // -------- Tabla Form CEJUME --------
+  const filasFC = empleados.map(e => ({
+    e,
+    fc: countFC[e.id],
+    aus: estaEmpleadoAusente(e.id)
+  }));
+
+  const totalesFC = filasFC.map(f => f.fc);
+  const minTotalFC = Math.min(...totalesFC);
+
+  contFC.innerHTML = `<table class="equity-table">
+    <thead>
+      <tr>
+        <th>Empleado</th>
+        <th>Form CEJUME ${anio}</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${filasFC.map(f => {
+        const esNext = f.fc === minTotalFC && !f.aus;
+        return `<tr class="${esNext ? 'row-next' : ''}">
+          <td>${f.e.nombre}${f.aus ? ' <span class="badge-bloqueado">AUSENTE</span>' : ''}${esNext ? ' <span class="next-badge">PRÓXIMO</span>' : ''}</td>
+          <td class="total-col">${f.fc}</td>
+        </tr>`;
+      }).join('')}
+      <tr class="total-row">
+        <td>TOTAL</td>
+        <td>${totalFC}</td>
+      </tr>
+    </tbody>
+  </table>`;
 }
 
 function getBadgeEstado(estado){
@@ -1792,7 +1938,7 @@ function abrirHistorial(id){
 }
 
 // ============================================================
-// REPORTE POR DIMENSIONES (NUEVO)
+// REPORTE POR DIMENSIONES
 // ============================================================
 function calcularReportePorDimension(dimension){
   const causas = state.causas.filter(c => esNumeroValido(c.numero));
@@ -1834,7 +1980,7 @@ function renderReporteDimension(){
     html += `<div class="empty-state"><i class="bi bi-inbox"></i>Sin datos para mostrar</div>`;
   } else {
     html += `<div style="border:1px solid var(--border);border-radius:12px;overflow:hidden;">`;
-    entries.forEach(([k,v], idx) => {
+    entries.forEach(([k,v]) => {
       const pct = total ? ((v/total)*100).toFixed(1) : '0.0';
       html += `
         <div class="dim-report-row">
@@ -1946,16 +2092,19 @@ function cerrarSesion(){
 // INIT
 // ============================================================
 document.addEventListener('DOMContentLoaded', function(){
+  // Poblar selects del login
   const selOp = document.getElementById('loginOperador');
   CONFIG.operadores.forEach(op=>{
     const o = document.createElement('option'); o.value = op; o.textContent = op;
     selOp.appendChild(o);
   });
+  // Poblar datalists
   const tiposList = document.getElementById('tiposList');
   CONFIG.tipos.forEach(t=>{ const o = document.createElement('option'); o.value = t; tiposList.appendChild(o); });
   const modosList = document.getElementById('modosList');
   CONFIG.modos.forEach(m=>{ const o = document.createElement('option'); o.value = m; modosList.appendChild(o); });
 
+  // Poblar filtros
   const filterSec = document.getElementById('filterSecretario');
   if(filterSec){
     [...CONFIG.secretarios].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')).forEach(s=>{
@@ -1975,6 +2124,16 @@ document.addEventListener('DOMContentLoaded', function(){
   const filterModo = document.getElementById('filterModo');
   if(filterModo){ CONFIG.modos.forEach(m=>{ const o = document.createElement('option'); o.value = m; o.textContent = m; filterModo.appendChild(o); }); }
 
+  // Select de ausencia de secretarios
+  const selAusSec = document.getElementById('ausenciaSecretario');
+  if(selAusSec){
+    CONFIG.secretarios.forEach(s => {
+      const o = document.createElement('option'); o.value = s.id; o.textContent = s.nombre;
+      selAusSec.appendChild(o);
+    });
+  }
+
+  // Filtros
   ['filterSearch','filterFecha','filterSecretario','filterEmpleado','filterTipo','filterModo','filterNivel','filterFuente'].forEach(id=>{
     const el = document.getElementById(id);
     if(!el) return;
@@ -1988,6 +2147,7 @@ document.addEventListener('DOMContentLoaded', function(){
   });
   document.getElementById('btnLimpiarFiltros').addEventListener('click', function(e){ e.stopPropagation(); limpiarFiltrosPanel(); });
 
+  // Paneles colapsables
   document.querySelectorAll('.collapsible-panel .collapsible-header').forEach(header=>{
     header.addEventListener('click', function(e){
       if(e.target.closest('.btn-clear-filters')) return;
@@ -2000,10 +2160,11 @@ document.addEventListener('DOMContentLoaded', function(){
     });
   });
 
+  // Login
   document.getElementById('btnLogin').addEventListener('click', handleLogin);
   document.getElementById('loginPassword').addEventListener('keypress', e=>{ if(e.key==='Enter') handleLogin(); });
 
-  // Toggle "Otro" en tipo de causa
+  // Tipo de causa
   const inpTipo = document.getElementById('inpTipo');
   inpTipo.addEventListener('input', toggleNuevoTipoField);
   inpTipo.addEventListener('change', toggleNuevoTipoField);
@@ -2011,164 +2172,158 @@ document.addEventListener('DOMContentLoaded', function(){
   inpTipo.addEventListener('change', renderPreview);
   inpTipo.addEventListener('input', refrescarCargaEquidad);
   inpTipo.addEventListener('change', refrescarCargaEquidad);
+
+  // Guardar nuevo tipo
   document.getElementById('btnGuardarNuevoTipo').addEventListener('click', guardarNuevoTipo);
 
-  const accionSel = document.getElementById('inpAccion');
-  accionSel.addEventListener('change', ()=>{
-    const v = accionSel.value;
-    const campos = document.getElementById('camposAccion');
-    const dep = document.getElementById('campoDependencia');
-    const conSecretario = (v==='asignar' || v==='directo');
-    if(conSecretario){ campos.style.display='none'; }
-    else { campos.style.display='block'; dep.style.display = v==='remitir'?'block':'none'; }
-    const rp = document.getElementById('rotationPreview');
-    rp.style.display = conSecretario ? 'block' : 'none';
-    rp.classList.toggle('modo-directo', v==='directo');
-    if(v==='directo') document.getElementById('previewEmpleado').value='';
-    renderPreview();
+  // Cambio de acción
+  document.getElementById('inpAccion').addEventListener('change', function(){
+    const accion = this.value;
+    const camposAccion = document.getElementById('camposAccion');
+    const campoDependencia = document.getElementById('campoDependencia');
+    const rotationPreview = document.getElementById('rotationPreview');
+
+    if(accion === 'asignar' || accion === 'directo'){
+      camposAccion.style.display = 'none';
+      rotationPreview.style.display = '';
+      rotationPreview.classList.toggle('modo-directo', accion === 'directo');
+    } else {
+      camposAccion.style.display = 'block';
+      campoDependencia.style.display = accion === 'remitir' ? 'block' : 'none';
+      rotationPreview.style.display = 'none';
+    }
   });
 
+  // Cambios manuales en la asignación
+  document.getElementById('previewEmpleado').addEventListener('change', renderPreview);
+  document.getElementById('previewSecretario').addEventListener('change', renderPreview);
+
+  // Reset de selección manual (delegado)
+  document.addEventListener('click', function(e){
+    const btn = e.target.closest('.rot-reset');
+    if(btn){
+      const selId = btn.dataset.sel;
+      const sel = document.getElementById(selId);
+      if(sel){ sel.value = ''; renderPreview(); }
+    }
+  });
+
+  // Form submit
   document.getElementById('formIngreso').addEventListener('submit', async function(e){
     e.preventDefault();
+
+    // Si el usuario eligió "Otro" y escribió un tipo nuevo, guardarlo primero
+    const tipoVal = document.getElementById('inpTipo').value.trim();
+    if(tipoVal === 'Otro' && document.getElementById('inpNuevoTipo').value.trim()){
+      await guardarNuevoTipo();
+    }
+
     const num = document.getElementById('inpExpediente').value;
-    const tipo = document.getElementById('inpTipo').value;
+    const tipo = document.getElementById('inpTipo').value.trim();
+    const obs = document.getElementById('inpObs').value.trim();
     const nivel = document.getElementById('inpNivel').value;
-    const modo = document.getElementById('inpModo').value;
-    const obs = document.getElementById('inpObs').value;
     const accion = document.getElementById('inpAccion').value;
     const motivo = document.getElementById('inpMotivo').value.trim();
     const dependencia = document.getElementById('inpDependencia').value.trim();
+    const modo = document.getElementById('inpModo').value.trim();
     const fuentes = {
       siged: document.getElementById('fuenteSiged').checked,
       zimbra: document.getElementById('fuenteZimbra').checked,
       deut: document.getElementById('fuenteDeut').checked
     };
-    if(accion!=='asignar' && accion!=='directo'){
-      if(!motivo){ showToast('Ingrese un motivo','warning'); return; }
-      if(accion==='remitir' && !dependencia){ showToast('Ingrese la dependencia','warning'); return; }
+
+    if((accion === 'devolver' || accion === 'remitir' || accion === 'rechazar') && !motivo){
+      showToast('El motivo es obligatorio para esta acción','warning');
+      return;
+    }
+    if(accion === 'remitir' && !dependencia){
+      showToast('La dependencia destino es obligatoria','warning');
+      return;
     }
 
-    const manual = {
-      empleadoId: accion==='directo' ? null : (document.getElementById('previewEmpleado').value || null),
-      secretarioId: document.getElementById('previewSecretario').value || null
-    };
+    const manualEmpId = document.getElementById('previewEmpleado').value;
+    const manualSecId = document.getElementById('previewSecretario').value;
+    const manual = { empleadoId: manualEmpId || null, secretarioId: manualSecId || null };
 
     const ok = await registrarCausa(num, tipo, obs, nivel, accion, motivo, dependencia, modo, fuentes, manual);
     if(ok){
-      if(accion==='directo'){
-        const reg = state.causas[state.causas.length-1] || {};
-        showToast(`✅ ${num.toUpperCase()} → Pase directo a Secretario: ${reg.secretarioNombre || 'sin secretario'}${reg.asignacionManual ? ' (manual)' : ''}`);
-      } else if(accion==='asignar'){
-        const reg = state.causas[state.causas.length-1] || {};
-        const empTxt = reg.empleadoNombre || 'Sin asignar';
-        const secTxt = reg.secretarioNombre || 'Sin secretario';
-        showToast(`✅ ${num.toUpperCase()} → ${empTxt} · Secretario: ${secTxt}${reg.asignacionManual ? ' (manual)' : ''}`);
-      } else {
-        showToast(`✅ ${num.toUpperCase()} registrado como ${accion}`);
-      }
-      resetForm();
+      this.reset();
+      document.getElementById('nuevoTipoContainer').style.display = 'none';
+      document.getElementById('previewEmpleado').value = '';
+      document.getElementById('previewSecretario').value = '';
+      document.getElementById('camposAccion').style.display = 'none';
+      document.getElementById('campoDependencia').style.display = 'none';
+      document.getElementById('rotationPreview').classList.remove('modo-directo');
+      document.getElementById('rotationPreview').style.display = '';
+      document.getElementById('inpAccion').value = 'asignar';
       await loadState();
       render();
+      showToast('✅ Causa registrada correctamente','success');
     }
   });
 
-  // Cambios manuales de empleado / secretario y botón "Restablecer"
-  document.getElementById('previewEmpleado').addEventListener('change', renderPreview);
-  document.getElementById('previewSecretario').addEventListener('change', renderPreview);
-  document.getElementById('rotationPreview').addEventListener('click', function(e){
-    const btn = e.target.closest('.rot-reset');
-    if(!btn) return;
-    document.getElementById(btn.dataset.sel).value = '';
-    renderPreview();
-  });
-
-  function resetForm(){
-    document.getElementById('previewEmpleado').value='';
-    document.getElementById('previewSecretario').value='';
-    document.getElementById('inpExpediente').value='';
-    document.getElementById('inpTipo').value='';
-    document.getElementById('inpNivel').value='2';
-    document.getElementById('inpModo').value='';
-    document.getElementById('inpObs').value='';
-    document.getElementById('inpAccion').value='asignar';
-    document.getElementById('inpMotivo').value='';
-    document.getElementById('inpDependencia').value='';
-    document.getElementById('fuenteSiged').checked=false;
-    document.getElementById('fuenteZimbra').checked=false;
-    document.getElementById('fuenteDeut').checked=false;
-    document.getElementById('camposAccion').style.display='none';
-    document.getElementById('nuevoTipoContainer').style.display='none';
-    document.getElementById('inpNuevoTipo').value='';
-    document.getElementById('rotationPreview').style.display='block';
-    document.getElementById('rotationPreview').classList.remove('modo-directo');
-    renderPreview();
-  }
-
+  // Búsqueda global
   document.getElementById('globalSearch').addEventListener('input', function(){
     searchTerm = this.value.trim();
-    pagination.recientes.page = 1;
-    pagination.rechazados.page = 1;
     renderRecientes();
     renderRechazados();
   });
 
-  // Botón Reporte → abre modal de dimensiones
+  // Actualizar
+  document.getElementById('btnActualizar').addEventListener('click', async function(){
+    await loadState();
+    render();
+    showToast('Datos actualizados','success');
+  });
+
+  // Reporte
   document.getElementById('btnReporte').addEventListener('click', function(){
     renderReporteDimension();
     new bootstrap.Modal(document.getElementById('modalReporteDimensiones')).show();
   });
   document.getElementById('selectDimensionReporte').addEventListener('change', renderReporteDimension);
   document.getElementById('btnImprimirDimension').addEventListener('click', imprimirReporteDimension);
+  document.getElementById('modalReporteDimensiones').addEventListener('shown.bs.modal', renderReporteDimension);
 
-  document.getElementById('btnActualizar').addEventListener('click', async ()=>{
-    await loadState();
-    render();
-    showToast('Datos actualizados','info');
-  });
-  document.getElementById('btnCerrarSesion').addEventListener('click', ()=>{
-    document.getElementById('logoutAlert').classList.add('show');
-  });
-  document.getElementById('btnCancelarSalida').addEventListener('click', ()=>{
-    document.getElementById('logoutAlert').classList.remove('show');
-  });
-  document.getElementById('btnConfirmarSalida').addEventListener('click', cerrarSesion);
-
-  document.getElementById('btnGestionAusenciasEmpleados').addEventListener('click', function(){
-    renderAusenciasEmpleadosModal();
-    new bootstrap.Modal(document.getElementById('modalAusenciasEmpleados')).show();
-  });
-  document.getElementById('ausenciasEmpleadosList').addEventListener('click', async function(ev){
-    const btn = ev.target.closest('.btn-toggle-ausencia');
-    if(!btn) return;
-    btn.disabled = true;
-    await toggleAusenciaEmpleado(btn.dataset.emp);
-  });
-
+  // Ausencias secretarios
   document.getElementById('btnGestionAusencias').addEventListener('click', function(){
-    const select = document.getElementById('ausenciaSecretario');
-    select.innerHTML = '<option value="">Seleccione secretario…</option>';
-    CONFIG.secretarios.forEach(s=>{
-      const opt = document.createElement('option'); opt.value = s.id; opt.textContent = s.nombre;
-      select.appendChild(opt);
-    });
-    document.getElementById('ausenciaFechaInicio').value = new Date().toISOString().split('T')[0];
-    document.getElementById('ausenciaFechaFin').value = '';
     renderAusenciasModal();
     new bootstrap.Modal(document.getElementById('modalAusencias')).show();
   });
   document.getElementById('btnAgregarAusencia').addEventListener('click', async function(){
-    const secretarioId = document.getElementById('ausenciaSecretario').value;
-    const fechaInicio = document.getElementById('ausenciaFechaInicio').value;
-    const fechaFin = document.getElementById('ausenciaFechaFin').value || null;
-    if(await agregarAusencia(secretarioId, fechaInicio, fechaFin)){
+    const secId = document.getElementById('ausenciaSecretario').value;
+    const ini = document.getElementById('ausenciaFechaInicio').value;
+    const fin = document.getElementById('ausenciaFechaFin').value;
+    const ok = await agregarAusencia(secId, ini, fin);
+    if(ok){
+      document.getElementById('ausenciaSecretario').value = '';
+      document.getElementById('ausenciaFechaInicio').value = '';
+      document.getElementById('ausenciaFechaFin').value = '';
       renderAusenciasModal();
       renderSecretariosEstado();
-      renderPreview();
-      document.getElementById('ausenciaSecretario').value = '';
-      document.getElementById('ausenciaFechaFin').value = '';
     }
   });
+
+  // Ausencias empleados
+  document.getElementById('btnGestionAusenciasEmpleados').addEventListener('click', function(){
+    renderAusenciasEmpleadosModal();
+    new bootstrap.Modal(document.getElementById('modalAusenciasEmpleados')).show();
+  });
+  document.getElementById('ausenciasEmpleadosList').addEventListener('click', function(e){
+    const btn = e.target.closest('.btn-toggle-ausencia');
+    if(btn) toggleAusenciaEmpleado(btn.dataset.emp);
+  });
+
+  // Logout
+  document.getElementById('btnCerrarSesion').addEventListener('click', function(){
+    document.getElementById('logoutAlert').classList.add('show');
+  });
+  document.getElementById('btnCancelarSalida').addEventListener('click', function(){
+    document.getElementById('logoutAlert').classList.remove('show');
+  });
+  document.getElementById('btnConfirmarSalida').addEventListener('click', cerrarSesion);
 });
+
 })();
 </script>
 </body>
