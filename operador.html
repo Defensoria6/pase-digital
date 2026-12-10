@@ -1,0 +1,2378 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Operador · Pase Digital Actualizado</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<style>
+:root{
+  --primary:#6366f1; --primary-dark:#4f46e5; --primary-light:#818cf8;
+  --secondary:#8b5cf6; --accent:#06b6d4; --pink:#ec4899;
+  --celeste:#0ea5e9;
+  --success:#10b981; --warning:#f59e0b; --danger:#ef4444;
+  --bg:#ffffff; --surface:#fff; --text:#0f172a; --muted:#64748b;
+  --border:#e2e8f0;
+  --shadow-sm:0 1px 2px rgba(15,23,42,.04);
+  --shadow-md:0 4px 16px rgba(15,23,42,.06);
+  --shadow-lg:0 20px 50px rgba(15,23,42,.12);
+  --radius:16px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:#ffffff;color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:10px}
+::-webkit-scrollbar-thumb:hover{background:#94a3b8}
+
+.login-overlay{
+  position:fixed;inset:0;
+  background:#ffffff;
+  display:flex;justify-content:center;align-items:center;
+  z-index:9999;padding:20px;
+}
+.login-overlay::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(circle at 30% 20%,rgba(99,102,241,.05) 0%,transparent 55%),
+             radial-gradient(circle at 70% 80%,rgba(6,182,212,.04) 0%,transparent 55%);
+  pointer-events:none;
+}
+@property --ang{syntax:'<angle>';initial-value:0deg;inherits:false}
+@property --arc{syntax:'<angle>';initial-value:70deg;inherits:false}
+.login-card{
+  --a1:#06b6d4;--a2:#818cf8;--a3:#4338ca;
+  --g1:#06b6d4;--g2:#818cf8;
+  --accent:#4f46e5;--tint:#eef0ff;--ink-c:#312e81;
+  --line-c:#e3e5f6;--glow:rgba(67,56,202,.30);
+  --ring:7px;--ang:0deg;--arc:70deg;
+  position:relative;
+  border:1.5px solid transparent;
+  background:
+    linear-gradient(#fff,#fff) padding-box,
+    conic-gradient(from var(--ang),
+      transparent 0deg,
+      transparent calc(360deg - var(--arc)),
+      var(--a1) calc(360deg - var(--arc) * .65),
+      var(--a2) calc(360deg - var(--arc) * .3),
+      var(--a3) calc(360deg - 4deg),
+      transparent 360deg) border-box,
+    linear-gradient(var(--line-c),var(--line-c)) border-box;
+  border-radius:28px;
+  padding:3rem 2.5rem 2.5rem;
+  width:100%;max-width:440px;
+  box-shadow:0 1px 2px rgba(15,23,42,.04),0 12px 28px -16px rgba(15,23,42,.14);
+  text-align:center;
+  animation:slideUp .6s cubic-bezier(.16,1,.3,1),orbit 9s linear infinite;
+  transition:box-shadow .35s ease,--arc .5s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+@keyframes orbit{to{--ang:360deg}}
+.login-card:hover{--arc:150deg;box-shadow:0 1px 2px rgba(15,23,42,.05),0 26px 46px -20px var(--glow)}
+@keyframes slideUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+.login-card .logo-icon{width:72px;height:72px;margin:.2rem auto 1.6rem;border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:2.2rem;color:var(--accent);background:linear-gradient(135deg,var(--g1),var(--g2)) center / 0% 0% no-repeat,var(--tint);box-shadow:0 0 0 var(--ring) var(--line-c);box-shadow:0 0 0 var(--ring) color-mix(in srgb,var(--accent) 9%,transparent);flex-shrink:0;transition:background-size .4s cubic-bezier(.16,1,.3,1),color .3s ease,box-shadow .35s ease,transform .35s cubic-bezier(.16,1,.3,1)}
+.login-card:hover .logo-icon{background-size:100% 100%,auto;color:#fff;transform:rotate(-4deg) scale(1.05);box-shadow:0 0 0 calc(var(--ring) + 3px) var(--line-c);box-shadow:0 0 0 calc(var(--ring) + 3px) color-mix(in srgb,var(--accent) 14%,transparent)}
+.login-card h1{font-size:1.7rem;font-weight:800;line-height:1.1;color:#0b1f3a;letter-spacing:-.035em;margin-bottom:.55rem}
+.login-card .sub{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.5rem;color:var(--muted);font-size:.92rem;font-weight:500;margin-bottom:2rem}
+.login-card .sub .celeste{display:inline-block;padding:.18rem .65rem;border-radius:999px;background:var(--tint);color:var(--ink-c);font-weight:700;font-size:.76rem;letter-spacing:.005em}
+.login-card .form-control,.login-card .form-select{border-radius:14px;padding:14px 18px;border:2px solid var(--border);background:#f8fafc;font-size:.95rem;transition:.2s;margin-bottom:1rem}
+.login-card .form-control:focus,.login-card .form-select:focus{border-color:var(--primary);box-shadow:0 0 0 4px rgba(99,102,241,.15);background:#fff}
+.btn-gradient{background:linear-gradient(135deg,var(--primary),var(--secondary));border:none;border-radius:14px;padding:14px;font-weight:700;font-size:.95rem;color:#fff;width:100%;transition:.25s;letter-spacing:.3px;box-shadow:0 8px 24px rgba(99,102,241,.35)}
+.btn-gradient:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(99,102,241,.5);color:#fff}
+.login-error{color:var(--danger);font-size:.82rem;margin-bottom:.8rem;display:none;font-weight:600}
+.celeste{color:var(--celeste);font-weight:800}
+
+.app-wrapper{max-width:1600px;margin:0 auto;padding:20px;display:none;animation:fadeIn .5s ease}
+.app-wrapper.visible{display:block}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+.app-header{--hd-ink:#312e81;--hd-sub:#64748b;--hd-line:#dfe1fb;--hd-tint:#eef2ff;--hd-accent:#6366f1;--hd-ring:rgba(99,102,241,.2);background:linear-gradient(135deg,#fafaff 0%,#eff0ff 100%);border:1px solid #dfe1fb;border-radius:24px;padding:1.2rem 2rem;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1.5rem;box-shadow:0 1px 2px rgba(15,23,42,.04),0 12px 28px -18px rgba(49,46,129,.22);position:relative;overflow:hidden}
+.app-header::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 100% 0%,rgba(99,102,241,.12) 0%,transparent 55%);pointer-events:none}
+.brand{display:flex;align-items:center;gap:14px;position:relative;z-index:1}
+.brand-icon{width:52px;height:52px;background:linear-gradient(135deg,#06b6d4,#818cf8);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;color:#fff;flex-shrink:0;box-shadow:0 0 0 5px rgba(129,140,248,.22),0 8px 22px -8px rgba(6,182,212,.6)}
+.brand h1{font-size:1.3rem;font-weight:800;color:#fff;letter-spacing:-.3px;line-height:1.2}
+.brand h1 small{display:block;font-size:.7rem;font-weight:500;color:rgba(255,255,255,.65);letter-spacing:.3px;margin-top:2px}
+.header-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:relative;z-index:1}
+.badge-role{background:rgba(255,255,255,.15);backdrop-filter:blur(10px);color:#fff;padding:8px 18px;border-radius:40px;font-weight:600;font-size:.78rem;display:flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.2);transition:.2s}
+.badge-role:hover{background:rgba(255,255,255,.22)}
+.badge-role.operator{background:linear-gradient(135deg,rgba(16,185,129,.3),rgba(6,182,212,.3));border-color:rgba(16,185,129,.5)}
+.search-box{position:relative;flex:1;min-width:180px;max-width:300px}
+.search-box i{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:rgba(255,255,255,.6);font-size:.9rem}
+.search-box input{width:100%;padding:10px 16px 10px 42px;border-radius:40px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.12);color:#fff;font-size:.85rem;transition:.2s;backdrop-filter:blur(10px)}
+.search-box input::placeholder{color:rgba(255,255,255,.55)}
+.search-box input:focus{outline:none;background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.4)}
+.btn-header{padding:9px 20px;border-radius:40px;font-weight:600;font-size:.78rem;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;transition:.2s;display:inline-flex;align-items:center;gap:6px;backdrop-filter:blur(10px)}
+.btn-header:hover{background:rgba(255,255,255,.2);transform:translateY(-1px)}
+.btn-header.danger{background:rgba(239,68,68,.2);border-color:rgba(239,68,68,.4)}
+.btn-header.danger:hover{background:rgba(239,68,68,.35)}
+/* ===== Encabezado: tono suave y minimalista ===== */
+.app-header .brand h1{color:var(--hd-ink)}
+.app-header .brand h1 small{color:var(--hd-sub)}
+.app-header .badge-role{background:#fff;color:var(--hd-ink);border:1px solid var(--hd-line);backdrop-filter:none}
+.app-header .badge-role:hover{background:#fff}
+.app-header .badge-role.operator{background:#ecefff;color:#3730a3;border-color:#c8cdf8}
+.app-header .celeste{color:#0284c7}
+.app-header .search-box i{color:#94a3b8}
+.app-header .search-box input{background:#fff;color:var(--text);border:1px solid var(--hd-line);backdrop-filter:none}
+.app-header .search-box input::placeholder{color:#94a3b8}
+.app-header .search-box input:focus{background:#fff;border-color:var(--hd-accent);box-shadow:0 0 0 3px var(--hd-ring)}
+.app-header .btn-header:not(.primary):not(.danger){background:#fff;color:var(--hd-ink);border:1px solid var(--hd-line);backdrop-filter:none}
+.app-header .btn-header:not(.primary):not(.danger):hover{background:var(--hd-tint);border-color:var(--hd-accent)}
+.app-header .btn-header.danger{background:#fff;color:#b91c1c;border:1px solid #fecaca;backdrop-filter:none}
+.app-header .btn-header.danger:hover{background:#fef2f2;border-color:#fca5a5}
+
+.card{background:var(--surface);border-radius:20px;border:1px solid var(--border);box-shadow:var(--shadow-md);padding:1.5rem 1.8rem;margin-bottom:1.5rem;transition:box-shadow .25s}
+.card:hover{box-shadow:var(--shadow-lg)}
+.card-title{font-weight:800;font-size:1.05rem;color:var(--text);display:flex;align-items:center;gap:10px;margin-bottom:1.2rem;padding-bottom:.7rem;border-bottom:1px solid var(--border)}
+.card-title i{color:var(--primary);font-size:1.2rem}
+
+.card.collapsible-panel{padding:0;overflow:hidden;margin-bottom:1rem}
+.collapsible-header{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.6rem;cursor:pointer;user-select:none;transition:background .15s;gap:12px;flex-wrap:wrap;border-radius:20px}
+.collapsible-header:hover{background:#f8fafc}
+.collapsible-header:focus{outline:none;background:#f8fafc}
+.collapsible-header .card-title{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.collapsible-chevron{font-size:1.1rem;color:var(--muted);flex-shrink:0;transition:transform .3s ease}
+.collapsible-panel.open .collapsible-chevron{transform:rotate(180deg)}
+.collapsible-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}
+.collapsible-inner{overflow:hidden;min-height:0}
+.collapsible-content{padding:0 1.6rem 1.4rem}
+.collapsible-panel.open .collapsible-body{grid-template-rows:1fr}
+
+.btn-clear-filters{background:#fff;border:2px solid var(--border);color:#475569;border-radius:10px;padding:6px 14px;font-weight:700;font-size:.72rem;display:inline-flex;align-items:center;gap:6px;transition:.2s}
+.btn-clear-filters:hover{background:#f1f5f9;border-color:#cbd5e1;color:#0f172a}
+
+.filter-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;align-items:end}
+.filter-item{display:flex;flex-direction:column}
+.filter-item .form-label{margin-bottom:4px}
+.filter-item.filter-search{grid-column:span 2}
+.filter-status{margin-top:12px;font-size:.75rem;color:var(--muted);font-weight:600;display:none}
+.filter-status.show{display:block}
+.filter-status i{color:var(--primary)}
+@media (max-width:1200px){.filter-grid{grid-template-columns:repeat(3,1fr)}.filter-item.filter-search{grid-column:span 2}}
+@media (max-width:768px){.filter-grid{grid-template-columns:repeat(2,1fr)}.filter-item.filter-search{grid-column:span 2}}
+@media (max-width:480px){.filter-grid{grid-template-columns:1fr}.filter-item.filter-search{grid-column:span 1}}
+
+.form-label{font-size:.72rem;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.form-control,.form-select{border-radius:12px;border:2px solid var(--border);background:#f8fafc;padding:10px 14px;font-size:.88rem;transition:.2s;color:var(--text)}
+.form-control:focus,.form-select:focus{border-color:var(--primary);box-shadow:0 0 0 4px rgba(99,102,241,.12);background:#fff;outline:none}
+textarea.form-control{resize:vertical}
+
+.btn-modern{border-radius:12px;padding:10px 22px;font-weight:700;font-size:.85rem;border:none;transition:.2s;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+.btn-primary-modern{background:linear-gradient(135deg,var(--primary),var(--secondary));color:#fff;box-shadow:0 6px 20px rgba(99,102,241,.3)}
+.btn-primary-modern:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(99,102,241,.45);color:#fff}
+.btn-success-modern{background:linear-gradient(135deg,var(--success),#059669);color:#fff;box-shadow:0 6px 20px rgba(16,185,129,.3)}
+.btn-success-modern:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(16,185,129,.45);color:#fff}
+.btn-outline-modern{background:#fff;border:2px solid var(--border);color:#475569}
+.btn-outline-modern:hover{background:#f1f5f9;border-color:#cbd5e1}
+.btn-sm-modern{padding:6px 14px;font-size:.75rem;border-radius:10px}
+.btn-ausente{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5}
+.btn-ausente:hover{background:#fecaca;color:#b91c1c}
+.btn-reintegrado{background:#dbeafe;color:#1e40af;border:1px solid #93c5fd}
+.btn-reintegrado:hover{background:#bfdbfe;color:#1e40af}
+.row-ausente{background-color:#fee2e2 !important;border-left:4px solid #ef4444}
+.row-ausente td{background-color:#fee2e2 !important;color:#991b1b !important;font-weight:500}
+.row-presente{background-color:#fff}
+
+.rotation-preview{background:linear-gradient(135deg,#eef2ff 0%,#e0e7ff 100%);border:2px dashed var(--primary-light);border-radius:16px;padding:1rem 1.2rem;margin-top:1rem;position:relative;overflow:hidden}
+.rotation-preview::before{content:'';position:absolute;top:0;right:0;width:100px;height:100px;background:radial-gradient(circle,rgba(99,102,241,.15) 0%,transparent 70%);pointer-events:none}
+.rotation-preview h6{font-size:.72rem;font-weight:800;color:var(--primary-dark);text-transform:uppercase;letter-spacing:.5px;margin-bottom:.7rem;display:flex;align-items:center;gap:6px}
+.rotation-preview .rotation-item{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:.85rem}
+.rotation-preview .rotation-item i{color:var(--primary);font-size:1.1rem;width:20px}
+.rotation-preview .rotation-item .value{font-weight:700;color:var(--text)}
+.rotation-preview .rotation-item .value.text-warning{color:#b45309}
+.rotation-preview .rotation-item .pos{font-size:.7rem;color:var(--muted);font-weight:600}
+.rotation-preview .rotation-item .rot-label{font-weight:600;min-width:78px}
+.rotation-preview .rot-select{flex:1;min-width:170px;border-radius:12px;border:2px solid var(--border);background:#fff;font-size:.85rem;font-weight:700;padding:6px 10px}
+.rotation-preview .rot-select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(99,102,241,.15)}
+.rotation-preview .rot-hint{font-size:.7rem;color:var(--muted);font-weight:600;padding:0 0 4px 30px;margin-top:-2px}
+.rotation-preview .rot-manual{color:#b45309;font-weight:700}
+.rotation-preview .rot-reset{background:none;border:none;padding:0 0 0 4px;color:var(--primary-dark);font-weight:700;font-size:.7rem;text-decoration:underline;cursor:pointer}
+
+.emp-ausente-badge{display:inline-block;background:#6b7280;color:#fff;padding:3px 10px;border-radius:20px;font-size:.65rem;font-weight:800;margin:3px 4px 3px 0;text-decoration:line-through;text-decoration-color:#fff;letter-spacing:.2px;box-shadow:0 2px 6px rgba(107,114,128,.35)}
+tr.row-empleado-ausente{background:#f3f4f6 !important;opacity:.85}
+tr.row-empleado-ausente td{color:#6b7280 !important}
+tr.row-empleado-ausente td strong{color:#6b7280 !important;text-decoration:line-through}
+.badge-bloqueado{display:inline-block;background:#6b7280;color:#fff;padding:3px 10px;border-radius:20px;font-size:.6rem;font-weight:800;letter-spacing:.2px;box-shadow:0 2px 6px rgba(107,114,128,.3)}
+.absence-summary{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed #c7d2fe}
+.absence-summary .label-mini{font-size:.68rem;font-weight:800;color:#4b5563;text-transform:uppercase;letter-spacing:.4px}
+
+#secretariosEstado{margin-top:10px;padding-top:10px;border-top:1px dashed #cbd5e1}
+.sec-estado-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.72rem;margin-bottom:4px}
+.sec-estado-row:last-child{margin-bottom:0}
+.sec-estado-label{font-weight:800;letter-spacing:.3px;font-size:.7rem;min-width:80px}
+.sec-estado-label.presentes{color:#059669}
+.sec-estado-label.ausentes{color:#dc2626}
+.sec-badge-presente{background:#d1fae5;color:#065f46;padding:3px 10px;border-radius:20px;font-weight:700;font-size:.68rem;border:1px solid #6ee7b7}
+.emp-excluido-badge{display:inline-block;background:#fff7ed;color:#9a3412;border:1px solid #fdba74;padding:3px 10px;border-radius:20px;font-size:.65rem;font-weight:800;margin:3px 4px 3px 0}
+.sec-badge-ausente{background:#fee2e2;color:#991b1b;padding:3px 10px;border-radius:20px;font-weight:700;font-size:.68rem;border:1px solid #fca5a5;text-decoration:line-through;text-decoration-color:#991b1b}
+
+.table-wrap{overflow-x:auto;border-radius:14px}
+.table-modern{width:100%;font-size:.82rem;border-collapse:separate;border-spacing:0;min-width:700px}
+.table-modern thead th{background:linear-gradient(135deg,#f8fafc,#f1f5f9);color:#475569;font-weight:800;font-size:.65rem;text-transform:uppercase;letter-spacing:.5px;padding:12px 10px;border-bottom:2px solid var(--border);text-align:left;white-space:nowrap;position:sticky;top:0;z-index:5}
+.table-modern tbody td{padding:10px;border-bottom:1px solid var(--border);font-size:.82rem;vertical-align:middle}
+.table-modern tbody tr{transition:background .15s}
+.table-modern tbody tr:hover{background:#f8fafc}
+.table-modern tbody tr:last-child td{border-bottom:none}
+.tr-devuelto{background:#fef2f2 !important}
+
+.badge-status{display:inline-block;padding:5px 12px;border-radius:30px;font-weight:700;font-size:.65rem;letter-spacing:.2px;white-space:nowrap}
+.badge-secretaria{background:#fef3c7;color:#92400e}
+.badge-proceso{background:#dbeafe;color:#1e40af}
+.badge-finalizada{background:#d1fae5;color:#065f46}
+.badge-defensor{background:#ede9fe;color:#5b21b6}
+.badge-devuelto{background:#fee2e2;color:#991b1b}
+.badge-remitido{background:#fef3c7;color:#92400e}
+.badge-rechazado{background:#fce7f3;color:#9d174d}
+.badge-fuente{display:inline-block;padding:1px 8px;border-radius:20px;font-size:.6rem;font-weight:700;background:#e0f2fe;color:#0369a1;margin-right:2px}
+
+.kpi-strip{display:flex;gap:10px;flex-wrap:wrap}
+.kpi-card{flex:1 1 100px;min-width:100px;background:linear-gradient(135deg,#fff,#f8fafc);border-radius:14px;padding:10px 12px;border:1px solid var(--border);text-align:center;transition:.2s;border-top:3px solid var(--primary);box-shadow:var(--shadow-sm)}
+.kpi-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md)}
+.kpi-card .num{font-size:1.5rem;font-weight:800;color:var(--primary);line-height:1.1}
+.kpi-card .lbl{font-size:.62rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-top:3px}
+.kpi-card.total{background:linear-gradient(135deg,var(--primary),var(--secondary));border:none;box-shadow:0 6px 20px rgba(99,102,241,.3)}
+.kpi-card.total .num,.kpi-card.total .lbl{color:#fff}
+.kpi-card.sec{background:linear-gradient(135deg,#e0f2fe,#bae6fd);border-top-color:var(--celeste)}
+.kpi-card.sec .num{color:#0369a1}
+.kpi-card.sec .lbl{color:#0369a1}
+.kpi-card.dev{border-top-color:var(--danger)}
+.kpi-card.dev .num{color:var(--danger)}
+.kpi-card.rem{border-top-color:var(--warning)}
+.kpi-card.rem .num{color:#b45309}
+.kpi-card.rech{border-top-color:var(--pink)}
+.kpi-card.rech .num{color:#9d174d}
+.kpi-card.abs{background:linear-gradient(135deg,#e5e7eb,#d1d5db);border-top-color:#6b7280}
+.kpi-card.abs .num{color:#4b5563}
+.kpi-card.abs .lbl{color:#4b5563}
+
+/* Tablas de equidad (Nuevo Patrocinio / Form CEJUME) */
+.equity-table{width:100%;font-size:.8rem;border-collapse:separate;border-spacing:0;min-width:0}
+.equity-table thead th{background:linear-gradient(135deg,#f8fafc,#f1f5f9);color:#475569;font-weight:800;font-size:.62rem;text-transform:uppercase;letter-spacing:.4px;padding:10px 8px;border-bottom:2px solid var(--border);text-align:center;white-space:nowrap}
+.equity-table thead th:first-child{text-align:left}
+.equity-table tbody td{padding:8px;border-bottom:1px solid var(--border);font-size:.8rem;vertical-align:middle}
+.equity-table tbody td:first-child{text-align:left;font-weight:700}
+.equity-table tbody td:not(:first-child){text-align:center;font-weight:800;color:var(--primary-dark)}
+.equity-table tbody tr{transition:background .15s}
+.equity-table tbody tr:hover{background:#f8fafc}
+.equity-table tbody tr:last-child td{border-bottom:none}
+.equity-table .total-row{background:linear-gradient(135deg,#eef2ff,#e0e7ff);font-weight:800}
+.equity-table .total-row td{color:var(--primary-dark);border-bottom:none;border-top:2px solid var(--primary-light)}
+.equity-table .total-col{color:var(--primary);font-size:.9rem}
+.equity-table .next-badge{display:inline-block;background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:999px;font-size:.58rem;font-weight:800;margin-left:4px;letter-spacing:.2px}
+.equity-table tr.row-next{background:#fff7ed}
+.equity-table tr.row-next td:first-child{color:#9a3412}
+.equity-table td.cell-next{background:#fef3c7;color:#92400e;box-shadow:inset 0 0 0 2px #f59e0b;border-radius:8px}
+
+.modal-modern .modal-content{border-radius:24px;border:none;box-shadow:var(--shadow-lg);overflow:hidden}
+.modal-modern .modal-header{background:linear-gradient(135deg,#1e1b4b,#4338ca);color:#fff;padding:1.2rem 1.8rem;border:none}
+.modal-modern .modal-header .btn-close{filter:brightness(0) invert(1);opacity:.8}
+.modal-modern .modal-body{padding:1.8rem;max-height:70vh;overflow-y:auto}
+.modal-modern .modal-footer{border-top:1px solid var(--border);padding:1rem 1.8rem;background:#f8fafc}
+
+#toastContainer{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:10px;pointer-events:none;max-width:400px}
+.toast-custom{background:rgba(15,23,42,.95);backdrop-filter:blur(12px);color:#fff;padding:14px 20px;border-radius:14px;box-shadow:var(--shadow-lg);font-size:.87rem;display:flex;align-items:center;gap:12px;animation:slideIn .35s cubic-bezier(.16,1,.3,1);pointer-events:auto;border-left:4px solid transparent}
+.toast-custom.success{border-left-color:var(--success)}
+.toast-custom.warning{border-left-color:var(--warning)}
+.toast-custom.danger{border-left-color:var(--danger)}
+.toast-custom.info{border-left-color:var(--accent)}
+@keyframes slideIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+.toast-custom.removing{animation:slideOut .3s forwards}
+@keyframes slideOut{to{opacity:0;transform:translateX(30px)}}
+
+.logout-alert{position:fixed;bottom:24px;right:24px;z-index:9999;background:#fff;border-left:5px solid var(--danger);border-radius:16px;padding:18px 22px;min-width:280px;max-width:360px;box-shadow:var(--shadow-lg);display:none;flex-direction:column;gap:12px;animation:slideIn .3s ease}
+.logout-alert.show{display:flex}
+.logout-alert .hdr{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--danger);font-size:.95rem}
+.logout-alert .hdr i{font-size:1.3rem}
+.logout-alert .body{font-size:.85rem;color:#475569}
+.logout-alert .actions{display:flex;gap:8px;justify-content:flex-end}
+.logout-alert .actions button{padding:7px 18px;border-radius:10px;border:none;font-weight:700;font-size:.78rem;cursor:pointer;transition:.2s}
+.logout-alert .actions .cancel{background:#f1f5f9;color:#475569}
+.logout-alert .actions .cancel:hover{background:#e2e8f0}
+.logout-alert .actions .confirm{background:var(--danger);color:#fff}
+.logout-alert .actions .confirm:hover{background:#dc2626}
+
+.text-muted{color:var(--muted)}
+.hidden{display:none !important}
+.empty-state{padding:2.5rem 1rem;text-align:center;color:var(--muted)}
+.empty-state i{font-size:2.5rem;display:block;margin-bottom:.6rem;opacity:.4}
+
+.lbl-siged{color:#0ea5e9 !important;font-weight:700 !important}
+.lbl-zimbra{color:#8b5cf6 !important;font-weight:700 !important}
+.lbl-deut{color:#10b981 !important;font-weight:700 !important}
+#inpNivel option[value="1"]{color:#0ea5e9;font-weight:700}
+#inpNivel option[value="2"]{color:#10b981;font-weight:700}
+#inpNivel option[value="3"]{color:#f59e0b;font-weight:700}
+#inpNivel option[value="4"]{color:#ef4444;font-weight:700}
+
+.ausencia-item{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+.ausencia-item:last-child{border-bottom:none}
+.ausencia-item .fechas{font-size:.8rem;color:#475569}
+
+/* Estilos para el reporte por dimensiones */
+.dim-report-row{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border);transition:background .15s}
+.dim-report-row:hover{background:#f8fafc}
+.dim-report-row:last-child{border-bottom:none}
+.dim-report-name{font-weight:700;color:var(--text);font-size:.88rem}
+.dim-report-count{font-weight:800;font-size:1.1rem;color:var(--primary)}
+.dim-report-pct{font-size:.78rem;color:var(--muted);font-weight:600;min-width:60px;text-align:right}
+.dim-report-total{background:linear-gradient(135deg,#eef2ff,#e0e7ff);font-weight:800;padding:12px 14px;border-top:2px solid var(--primary-light);display:flex;justify-content:space-between;align-items:center;border-radius:0 0 12px 12px}
+.dim-report-total .dim-report-name{color:var(--primary-dark)}
+.dim-report-total .dim-report-count{color:var(--primary-dark);font-size:1.3rem}
+
+@media(max-width:992px){
+  .app-header{flex-direction:column;align-items:stretch;padding:1rem}
+  .header-actions{justify-content:stretch}
+  .search-box{max-width:100%;flex:1}
+}
+@media(max-width:576px){
+  .app-wrapper{padding:12px}
+  .card{padding:1rem;border-radius:16px}
+  .card.collapsible-panel{padding:0}
+  .collapsible-header{padding:.85rem 1rem;border-radius:16px}
+  .collapsible-content{padding:0 1rem 1rem}
+  .login-card{padding:2rem 1.5rem;border-radius:22px;--ring:5px}
+  .login-card .logo-icon{width:60px;height:60px;font-size:1.8rem;border-radius:18px;margin-bottom:1.3rem}
+  .login-card h1{font-size:1.45rem}
+  .login-card .sub{font-size:.85rem}
+  .brand-icon{width:44px;height:44px;font-size:1.35rem;border-radius:14px}
+  .brand h1{font-size:1.05rem}
+  .filter-grid{gap:10px}
+  .sec-estado-label{min-width:70px;font-size:.65rem}
+}
+@media(max-width:400px){
+  .login-card{padding:1.6rem 1.1rem;border-radius:18px}
+  .login-card .logo-icon{width:52px;height:52px;font-size:1.55rem;border-radius:15px}
+  .login-card h1{font-size:1.3rem}
+  .brand-icon{width:40px;height:40px;font-size:1.2rem;border-radius:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  .login-card{animation:none;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,var(--a1),var(--a3)) border-box;transition:box-shadow .2s ease}
+  .login-card .logo-icon,.login-card:hover .logo-icon{transition:none;transform:none}
+}
+.rotation-preview.modo-directo .rot-emp{display:none!important}
+.directo-nota{display:none;gap:8px;align-items:flex-start;margin-top:10px;padding:10px 12px;border-radius:12px;background:#ecfeff;border:1px solid #a5f3fc;color:#155e75;font-size:.76rem;font-weight:600;line-height:1.35}
+.rotation-preview.modo-directo .directo-nota{display:flex}
+.badge-directo{display:inline-flex;align-items:center;gap:2px;padding:3px 9px;border-radius:999px;background:#ecfeff;color:#0e7490;border:1px solid #a5f3fc;font-size:.68rem;font-weight:700;white-space:nowrap}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginOverlay" class="login-overlay">
+  <div class="login-card">
+    <div class="logo-icon"><i class="bi bi-inbox"></i></div>
+    <h1>Operador</h1>
+    <p class="sub">Pase Digital <span class="celeste">Actualizado</span></p>
+    <select id="loginOperador" class="form-select">
+      <option value="">Seleccione su usuario…</option>
+    </select>
+    <input type="password" id="loginPassword" class="form-control" placeholder="Contraseña" autocomplete="off" />
+    <div id="loginError" class="login-error">❌ Clave incorrecta</div>
+    <button class="btn-gradient" id="btnLogin"><i class="bi bi-box-arrow-in-right me-2"></i>Ingresar al sistema</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="appWrapper" class="app-wrapper">
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon"><i class="bi bi-inbox"></i></div>
+      <div>
+        <h1>Operador <small>Pase Digital <span class="celeste">Actualizado</span></small></h1>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span class="badge-role"><i class="bi bi-person-badge"></i> Operador</span>
+      <span class="badge-role operator"><i class="bi bi-person-check-fill"></i> <span id="operadorNombre">—</span></span>
+      <div class="search-box">
+        <i class="bi bi-search"></i>
+        <input type="text" id="globalSearch" placeholder="Buscar expediente…" autocomplete="off" />
+      </div>
+      <button class="btn-header" id="btnReporte"><i class="bi bi-file-earmark-text"></i> Reporte</button>
+      <button class="btn-header" id="btnActualizar"><i class="bi bi-arrow-repeat"></i> Actualizar</button>
+      <button class="btn-header danger" id="btnCerrarSesion"><i class="bi bi-power"></i> Salir</button>
+    </div>
+  </header>
+
+  <!-- PANEL KPIs COLAPSABLE -->
+  <div class="card collapsible-panel" id="kpiPanelContainer">
+    <div class="collapsible-header" tabindex="0" role="button" aria-expanded="false" aria-controls="kpiPanelBody">
+      <div class="card-title mb-0"><i class="bi bi-bar-chart-fill"></i> Indicadores Globales</div>
+      <i class="bi bi-chevron-down collapsible-chevron"></i>
+    </div>
+    <div class="collapsible-body" id="kpiPanelBody">
+      <div class="collapsible-inner">
+        <div class="collapsible-content">
+          <div class="kpi-strip" id="kpiPanel"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL TABLAS EQUIDAD (NUEVO) -->
+  <div class="card collapsible-panel" id="tablasEquidadPanel">
+    <div class="collapsible-header" tabindex="0" role="button" aria-expanded="false" aria-controls="tablasEquidadBody">
+      <div class="card-title mb-0"><i class="bi bi-table"></i> Tablas de Equidad · Nuevo Patrocinio &amp; Form CEJUME</div>
+      <i class="bi bi-chevron-down collapsible-chevron"></i>
+    </div>
+    <div class="collapsible-body" id="tablasEquidadBody">
+      <div class="collapsible-inner">
+        <div class="collapsible-content">
+          <div class="row g-3">
+            <div class="col-lg-6">
+              <div class="p-3" style="border:1px solid var(--border);border-radius:14px;background:#fafaff;">
+                <h6 class="fw-bold mb-2" style="font-size:.85rem;color:var(--primary-dark);"><i class="bi bi-people-fill"></i> Nuevo Patrocinio</h6>
+                <div class="table-wrap" id="tablaNPContainer"></div>
+              </div>
+            </div>
+            <div class="col-lg-6">
+              <div class="p-3" style="border:1px solid var(--border);border-radius:14px;background:#fafaff;">
+                <h6 class="fw-bold mb-2" style="font-size:.85rem;color:var(--primary-dark);"><i class="bi bi-file-earmark-text-fill"></i> Form CEJUME · Año <span id="anioCejume"></span></h6>
+                <div class="table-wrap" id="tablaFCContainer"></div>
+              </div>
+            </div>
+          </div>
+          <div class="mt-2" style="font-size:.7rem;color:var(--muted);">
+            <i class="bi bi-info-circle"></i> Estas tablas se calculan con los pases históricos y los pases actuales. El empleado con menor carga recibe el próximo pase del tipo correspondiente. El Total suma todas las columnas. Cada columna se reparte por separado: el próximo pase de ese tipo va al empleado con menor cantidad en esa columna (celda resaltada).
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL FILTROS COLAPSABLE -->
+  <div class="card collapsible-panel" id="filterPanel">
+    <div class="collapsible-header" tabindex="0" role="button" aria-expanded="false" aria-controls="filterPanelBody">
+      <div class="card-title mb-0"><i class="bi bi-funnel-fill"></i> Búsqueda y Filtros</div>
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn-clear-filters" id="btnLimpiarFiltros" type="button">
+          <i class="bi bi-x-circle"></i> Limpiar
+        </button>
+        <i class="bi bi-chevron-down collapsible-chevron"></i>
+      </div>
+    </div>
+    <div class="collapsible-body" id="filterPanelBody">
+      <div class="collapsible-inner">
+        <div class="collapsible-content">
+          <div class="filter-grid">
+            <div class="filter-item filter-search">
+              <label class="form-label" for="filterSearch">Buscar</label>
+              <input type="text" id="filterSearch" class="form-control" placeholder="Expediente, tipo, observaciones…" autocomplete="off" />
+            </div>
+            <div class="filter-item">
+              <label class="form-label" for="filterFecha">Fecha</label>
+              <input type="date" id="filterFecha" class="form-control" />
+            </div>
+            <div class="filter-item">
+              <label class="form-label" for="filterSecretario">Secretario</label>
+              <select id="filterSecretario" class="form-select"><option value="">Todos</option></select>
+            </div>
+            <div class="filter-item">
+              <label class="form-label" for="filterEmpleado">Empleado</label>
+              <select id="filterEmpleado" class="form-select"><option value="">Todos</option></select>
+            </div>
+            <div class="filter-item">
+              <label class="form-label" for="filterTipo">Tipo</label>
+              <select id="filterTipo" class="form-select"><option value="">Todos</option></select>
+            </div>
+            <div class="filter-item">
+              <label class="form-label" for="filterModo">Modo</label>
+              <select id="filterModo" class="form-select"><option value="">Todos</option></select>
+            </div>
+            <div class="filter-item">
+              <label class="form-label" for="filterNivel">Nivel</label>
+              <select id="filterNivel" class="form-select">
+                <option value="">Todos</option>
+                <option value="1">Nivel 1</option>
+                <option value="2">Nivel 2</option>
+                <option value="3">Nivel 3</option>
+                <option value="4">Nivel 4</option>
+              </select>
+            </div>
+            <div class="filter-item">
+              <label class="form-label" for="filterFuente">Fuente</label>
+              <select id="filterFuente" class="form-select">
+                <option value="">Todas</option>
+                <option value="siged">SIGED</option>
+                <option value="zimbra">ZIMBRA</option>
+                <option value="deut">DEUT</option>
+              </select>
+            </div>
+          </div>
+          <div class="filter-status" id="filterStatus"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FORMULARIO + TABLAS -->
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="card">
+        <div class="card-title"><i class="bi bi-file-earmark-plus-fill"></i> Nueva Causa</div>
+        <form id="formIngreso">
+          <div class="mb-3">
+            <label class="form-label">Operador</label>
+            <select id="inpOperador" class="form-select" disabled><option>—</option></select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">N° Expediente *</label>
+            <input type="text" id="inpExpediente" class="form-control" required autocomplete="off" placeholder="Ej: 12345/2025" />
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-7">
+              <label class="form-label">Tipo de causa *</label>
+              <input type="text" id="inpTipo" class="form-control" list="tiposList" required autocomplete="off" placeholder="Buscar o seleccionar…" />
+              <datalist id="tiposList"></datalist>
+              <div id="nuevoTipoContainer" style="display:none;margin-top:8px;">
+                <label class="form-label" style="color:var(--primary-dark);">Especifique el nuevo tipo *</label>
+                <div class="d-flex gap-2">
+                  <input type="text" id="inpNuevoTipo" class="form-control" placeholder="Escriba el nuevo tipo…" autocomplete="off" />
+                  <button type="button" class="btn btn-modern btn-success-modern btn-sm-modern" id="btnGuardarNuevoTipo" title="Guardar en el listado">
+                    <i class="bi bi-plus-circle"></i> Guardar
+                  </button>
+                </div>
+                <div class="text-muted mt-1" style="font-size:.68rem;">Al guardarlo, se agregará al listado y se seleccionará automáticamente.</div>
+              </div>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label">Nivel *</label>
+              <select id="inpNivel" class="form-select" required>
+                <option value="1">Nivel 1 - 5 días</option>
+                <option value="2" selected>Nivel 2 - 4 días</option>
+                <option value="3">Nivel 3 - 3 días</option>
+                <option value="4">Nivel 4 - 2 días</option>
+              </select>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Modo de Intervención</label>
+            <input type="text" id="inpModo" class="form-control" list="modosList" autocomplete="off" placeholder="Buscar o seleccionar…" />
+            <datalist id="modosList"></datalist>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Fuente</label>
+            <div class="d-flex gap-3">
+              <div class="form-check"><input class="form-check-input" type="checkbox" id="fuenteSiged" /><label class="form-check-label lbl-siged" for="fuenteSiged">SIGED</label></div>
+              <div class="form-check"><input class="form-check-input" type="checkbox" id="fuenteZimbra" /><label class="form-check-label lbl-zimbra" for="fuenteZimbra">ZIMBRA</label></div>
+              <div class="form-check"><input class="form-check-input" type="checkbox" id="fuenteDeut" /><label class="form-check-label lbl-deut" for="fuenteDeut">DEUT</label></div>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Acción</label>
+            <select id="inpAccion" class="form-select">
+              <option value="asignar" style="font-weight:700;">Asignar a Empleado y Secretario (por defecto)</option>
+              <option value="directo">Pase directo al Secretario (sin empleado)</option>
+              <option value="devolver">Devolución a SIGED</option>
+              <option value="remitir">Remisión a otra dependencia</option>
+              <option value="rechazar">Rechazo</option>
+            </select>
+          </div>
+          <div id="camposAccion" class="mb-3" style="display:none;">
+            <div class="mb-3" id="campoDependencia" style="display:none;">
+              <label class="form-label">Dependencia destino *</label>
+              <input type="text" id="inpDependencia" class="form-control" placeholder="Ej: Juzgado N° 3" />
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Motivo *</label>
+              <textarea id="inpMotivo" class="form-control" rows="2" placeholder="Ingrese el motivo…"></textarea>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Observaciones</label>
+            <textarea id="inpObs" class="form-control" rows="2" placeholder="Opcional…"></textarea>
+          </div>
+
+          <div class="rotation-preview" id="rotationPreview">
+            <h6><i class="bi bi-arrow-repeat"></i> Asignación (sugerida por rotación o menor carga · editable)</h6>
+            <div class="rotation-item rot-emp"><i class="bi bi-person-fill"></i><span class="rot-label">Empleado:</span><select id="previewEmpleado" class="form-select form-select-sm rot-select"></select></div>
+            <div class="rot-hint rot-emp" id="previewEmpleadoPos"></div>
+            <div class="rotation-item"><i class="bi bi-person-badge-fill"></i><span class="rot-label">Secretario:</span><select id="previewSecretario" class="form-select form-select-sm rot-select"></select></div>
+            <div class="rot-hint" id="previewSecretarioPos"></div>
+            <div class="directo-nota"><i class="bi bi-arrow-right-circle-fill"></i><span>Pase directo: el expediente queda en Secretaría <strong>sin empleado</strong>. El secretario lo asignará o lo resolverá desde su panel.</span></div>
+            <div class="absence-summary rot-emp" id="ausentesList"></div>
+            <div class="absence-summary rot-emp" id="excluidosTipoList" style="display:none;border-top:none;margin-top:4px;padding-top:0;"></div>
+          </div>
+
+          <div class="mb-3 mt-3">
+            <label class="form-label">Gestión de Ausencias de Empleados</label>
+            <button type="button" class="btn btn-modern btn-outline-modern btn-sm-modern w-100" id="btnGestionAusenciasEmpleados">
+              <i class="bi bi-people"></i> Marcar ausencias de empleados
+            </button>
+            <div class="text-muted mt-1" style="font-size:.68rem;">Los cambios se sincronizan automáticamente con el panel del Secretario.</div>
+          </div>
+
+          <div class="mb-3 mt-3">
+            <label class="form-label">Gestión de Ausencias de Secretarios</label>
+            <button type="button" class="btn btn-modern btn-outline-modern btn-sm-modern w-100" id="btnGestionAusencias">
+              <i class="bi bi-person-x"></i> Gestionar ausencias de secretarios
+            </button>
+            <div id="secretariosEstado"></div>
+          </div>
+
+          <button type="submit" class="btn-modern btn-primary-modern w-100 mt-3" style="padding:14px;"><i class="bi bi-send-fill me-2"></i>Registrar</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="card">
+        <div class="card-title"><i class="bi bi-clock-history"></i> Recientes</div>
+        <div class="table-wrap" id="tablaRecientesContainer"></div>
+        <div id="paginationRecientes" class="mt-2"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><i class="bi bi-x-circle-fill"></i> Rechazados / Devueltos / Remitidos</div>
+        <div class="table-wrap" id="tablaRechazadosContainer"></div>
+        <div id="paginationRechazados" class="mt-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="text-center text-muted mt-4" style="font-size:.72rem;border-top:1px solid var(--border);padding-top:1rem;">
+    <i class="bi bi-cloud-check-fill"></i> Defensoría Oficial Civil y Comercial 6 · Datos en Firestore · Rotación de empleados y secretarios con ausencias sincronizadas
+  </footer>
+</div>
+
+<!-- MODAL HISTORIAL -->
+<div class="modal fade modal-modern" id="modalHistorial" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-clock-history me-2"></i>Historial · <span id="modalHistorialExp"></span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="modalHistorialBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL REPORTE POR DIMENSIONES -->
+<div class="modal fade modal-modern" id="modalReporteDimensiones" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-pie-chart-fill me-2"></i>Reporte Global por Dimensión</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label" for="selectDimensionReporte">Seleccione el tipo de reporte</label>
+          <select id="selectDimensionReporte" class="form-select">
+            <option value="tipo">Tipo de Causa</option>
+            <option value="modo">Modo de Intervención</option>
+            <option value="nivel">Nivel</option>
+            <option value="empleado">Empleado</option>
+            <option value="secretario">Secretario</option>
+          </select>
+        </div>
+        <div id="reporteDimensionesBody"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+        <button class="btn btn-modern btn-primary-modern" id="btnImprimirDimension"><i class="bi bi-printer"></i> Imprimir</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL AUSENCIAS SECRETARIOS -->
+<div class="modal fade modal-modern" id="modalAusencias" tabindex="-1">
+  <div class="modal-dialog modal-md">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-person-x me-2"></i>Gestión de Ausencias de Secretarios</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="ausenciasList"></div>
+        <hr />
+        <h6 class="fw-bold" style="font-size:.85rem;">Agregar ausencia</h6>
+        <div class="row g-2">
+          <div class="col-md-6">
+            <select id="ausenciaSecretario" class="form-select form-select-sm"><option value="">Seleccione secretario…</option></select>
+          </div>
+          <div class="col-md-3">
+            <input type="date" id="ausenciaFechaInicio" class="form-control form-control-sm" />
+          </div>
+          <div class="col-md-3">
+            <input type="date" id="ausenciaFechaFin" class="form-control form-control-sm" />
+          </div>
+          <div class="col-12 mt-2">
+            <button class="btn btn-modern btn-primary-modern btn-sm-modern" id="btnAgregarAusencia"><i class="bi bi-plus"></i> Agregar</button>
+          </div>
+        </div>
+        <small class="text-muted" style="font-size:.7rem;">Si no se especifica fecha fin, se considera solo el día de inicio.</small>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL AUSENCIAS EMPLEADOS -->
+<div class="modal fade modal-modern" id="modalAusenciasEmpleados" tabindex="-1">
+  <div class="modal-dialog modal-md">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-people me-2"></i>Gestión de Ausencias de Empleados</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="ausenciasEmpleadosList"></div>
+        <small class="text-muted d-block mt-2" style="font-size:.7rem;">Los empleados ausentes quedan excluidos de la rotación hasta que se los reintegre.</small>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- LOGOUT -->
+<div id="logoutAlert" class="logout-alert">
+  <div class="hdr"><i class="bi bi-exclamation-triangle-fill"></i><span>¿Cerrar sesión?</span></div>
+  <div class="body">Volverás a la pantalla de inicio. Los datos no se perderán.</div>
+  <div class="actions">
+    <button class="cancel" id="btnCancelarSalida">Cancelar</button>
+    <button class="confirm" id="btnConfirmarSalida">Sí, salir</button>
+  </div>
+</div>
+
+<div id="toastContainer"></div>
+
+<script>
+(function(){
+'use strict';
+
+// ============================================================
+// FIREBASE
+// ============================================================
+const firebaseConfig = {
+  apiKey: "AIzaSyBiPiBIUTecqjifyZBqbrNw8aQNv7rwqwA",
+  authDomain: "pasedefensoria6.firebaseapp.com",
+  projectId: "pasedefensoria6",
+  storageBucket: "pasedefensoria6.firebasestorage.app",
+  messagingSenderId: "785250989941",
+  appId: "1:785250989941:web:1bfb35a5f954144dbb853c"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// ============================================================
+// CONFIG
+// ============================================================
+const CONFIG = {
+  operadoresClaves: {
+    'Boillat Enrique':'111',
+    'Cardozo Raquel':'222',
+    'Cedron Noelia':'444',
+    'Fioravante Rómulo':'505',
+    'Gonzalez Misael':'606',
+    'Pablos Patricia':'333'
+  },
+  nivelesDias: {1:5, 2:3, 3:3, 4:2},
+  nivelesPuntos: {1:1, 2:2, 3:3, 4:5},
+  empleados: [
+    {id:'emp1', nombre:'Bazante Nadia Romina'},
+    {id:'emp3', nombre:'Cardozo Maria Raquel'},
+    {id:'emp4', nombre:'Cedron Noelia'},
+    {id:'emp6', nombre:'Fioravante Rómulo'},
+    {id:'emp7', nombre:'Gonzalez Alberto Misael'},
+    {id:'emp8', nombre:'Gonzalez Juan Jose'},
+    {id:'emp9', nombre:'Gudiño Natalia Esther'},
+    {id:'emp15', nombre:'Martinis Carlos Esteban'},
+    {id:'emp10', nombre:'Ortega Lucia Noemi'},
+    {id:'emp11', nombre:'Pablos Patricia Tamara'},
+    {id:'emp12', nombre:'Palacios Ana Gabriela'},
+    {id:'emp13', nombre:'Sosa Rita Cecilia'}
+  ],
+  secretarios: [
+    {id:'sec1', nombre:'Corrales A.Mariela'},
+    {id:'sec2', nombre:'Riveros Patricia'},
+    {id:'sec3', nombre:'Magnani Enzo'}
+  ],
+  operadores: ['Boillat Enrique','Cardozo Raquel','Cedron Noelia','Fioravante Rómulo','Gonzalez Misael','Pablos Patricia'],
+  tipos: [
+    'Nuevo patrocinio','Nuevo patrocinio Violencia Familiar','Amparo','Acción de protección de persona',
+    'Alimentos','Art 583','Autorización de viaje','Cambio de residencia','Causa Penal','CEJUME Formulario',
+    'Cuidado personal','Curatela','Daños y Perjuicios','Declaración de incapacidad','Delegación de responsabilidad parental',
+    'Desalojo','Determinación de capacidad','Diligencia preliminar','Divorcio','Evaluación Art 42 C.C.C.N.',
+    'Filiación','Filiación y Daño','Guarda','Guarda con fines de adopción','Homologación Acuerdo CEJUME',
+    'Impugnación de paternidad','Insania','Laboral','Medida autosatisfactiva',
+    'Medida excepcional de protección integral de persona Art 648 inc b','Penal (cámara gesell)',
+    'Prescripción Adquisitiva','Protección de personas','Rectificación de datos','Régimen de comunicación y contacto',
+    'Restitución de menores','Restricción de capacidad','Sucesión','Supresión de apellido paterno',
+    'Tutela','Venia judicial','Violencia Familiar','Otro'
+  ],
+  modos: [
+    'Defensor Oficial','Ministerio Principal','Ministerio Complementario','Patrocinante Actor',
+    'Patrocinante Demandado','Patrocinante Tercero','Defensor de Ausente','Patrocinante presunto incapaz',
+    'Asistencia Letrada del incapaz','Ministerio Público del incapaz','Ministerio Público en turno Abril',
+    'Ministerio Público en turno Agosto','Ministerio Público en turno Diciembre','Tutor Ad Litem',
+    'Defensor Oficial Art 329 CPCC','Defensor Oficial Art 626 CPCC'
+  ]
+};
+
+// ============================================================
+// STATE
+// ============================================================
+let state = {
+  causas: [],
+  ausencias: [],
+  empleadosAusentes: [],
+  empleadosCfg: [],
+  exclusiones: {},
+  lastIndex: -1,
+  lastEmployeeIndex: -1
+};
+let currentOperator = '';
+let searchTerm = '';
+let pagination = {
+  recientes: {page:1, perPage:10},
+  rechazados: {page:1, perPage:10}
+};
+let refreshInterval = null;
+let unsubscribeSecretarioConfig = null;
+
+// ============================================================
+// UTILS
+// ============================================================
+function genId(){ return Date.now().toString(36) + Math.random().toString(36).substring(2,6); }
+function fmtDt(iso){ if(!iso) return '-'; const d=new Date(iso); return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
+function fmtDateShort(iso){ if(!iso) return '-'; const d=parseLocalDate(iso); if(!d) return '-'; return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`; }
+function parseLocalDate(dateStr){ if(!dateStr) return null; let p = dateStr; if(typeof p==='string' && p.includes('T')) p = p.split('T')[0]; return new Date(p + 'T00:00:00'); }
+function getEmpName(id){ const e=CONFIG.empleados.find(x=>x.id===id); return e?e.nombre:'—'; }
+function getSecName(id){ const s=CONFIG.secretarios.find(x=>x.id===id); return s?s.nombre:'—'; }
+function esNumeroValido(num){ if(!num||typeof num!=='string') return false; const t=num.trim(); return t!=='' && !t.includes('undefined') && !t.includes('null'); }
+function estaEmpleadoAusente(id){ return state.empleadosAusentes.includes(id); }
+const EMPLEADOS_EXCLUIDOS = ['emp10'];
+const OPERADOR_EMPLEADO = {
+  'Cardozo Raquel':'emp3',
+  'Cedron Noelia':'emp4',
+  'Fioravante Rómulo':'emp6',
+  'Gonzalez Misael':'emp7',
+  'Pablos Patricia':'emp11'
+};
+function esOperadorActivo(id){ return !!currentOperator && OPERADOR_EMPLEADO[currentOperator] === id; }
+function estaExcluidoDeTipo(empId, tipo){
+  if(!tipo) return false;
+  const lista = (state.exclusiones || {})[empId];
+  if(!Array.isArray(lista) || !lista.length) return false;
+  const n = normTipoEq(tipo);
+  return lista.some(t => normTipoEq(t) === n);
+}
+function empleadoNoAsignable(id, tipo){ return EMPLEADOS_EXCLUIDOS.includes(id) || esOperadorActivo(id) || estaEmpleadoAusente(id) || estaExcluidoDeTipo(id, tipo); }
+
+function showToast(msg, type='success'){
+  const c = document.getElementById('toastContainer');
+  const icons = {success:'bi-check-circle-fill', warning:'bi-exclamation-triangle-fill', danger:'bi-x-circle-fill', info:'bi-info-circle-fill'};
+  const d = document.createElement('div');
+  d.className = `toast-custom ${type}`;
+  d.innerHTML = `<i class="bi ${icons[type]||icons.info}"></i><span>${msg}</span>`;
+  c.appendChild(d);
+  setTimeout(()=>{ d.classList.add('removing'); setTimeout(()=>d.remove(),300); }, 3800);
+}
+
+// ============================================================
+// FERIADOS Y DÍAS HÁBILES
+// ============================================================
+function calcPascua(y){ const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),month=Math.floor((h+l-7*m+114)/31),day=((h+l-7*m+114)%31)+1; return new Date(y,month-1,day); }
+function nesimoDia(y,m,dow,n){ let first=new Date(y,m,1),fdow=(first.getDay()+6)%7,diff=(dow-fdow+7)%7,day=1+diff+(n-1)*7; return day>new Date(y,m+1,0).getDate()?null:new Date(y,m,day); }
+function getFeriados(y){
+  const p=calcPascua(y), f=[];
+  f.push(new Date(y,0,1),new Date(y,2,24),new Date(y,3,2),new Date(y,4,1),new Date(y,4,25),new Date(y,6,9),new Date(y,11,8),new Date(y,11,25));
+  const cl=new Date(p); cl.setDate(cl.getDate()-47); f.push(cl);
+  const cm=new Date(p); cm.setDate(cm.getDate()-46); f.push(cm);
+  const js=new Date(p); js.setDate(js.getDate()-3); f.push(js);
+  const vs=new Date(p); vs.setDate(vs.getDate()-2); f.push(vs);
+  const tlj=nesimoDia(y,5,0,3); if(tlj) f.push(tlj);
+  const tla=nesimoDia(y,7,0,3); if(tla) f.push(tla);
+  const slo=nesimoDia(y,9,0,2); if(slo) f.push(slo);
+  const cln=nesimoDia(y,10,0,4); if(cln) f.push(cln);
+  return f;
+}
+function esFeriado(f){ const y=f.getFullYear(); return getFeriados(y).some(x=>x.getMonth()===f.getMonth()&&x.getDate()===f.getDate()); }
+function esDiaHabil(f){ const d=f.getDay(); if(d===0||d===6) return false; if(esFeriado(f)) return false; return true; }
+function sumarDiasHabiles(fi,cant){ let f=new Date(fi),n=0; while(n<cant){ f.setDate(f.getDate()+1); if(esDiaHabil(f)) n++; } return f; }
+function calcFechaInicio(fIso){ const fA=new Date(fIso), h=fA.getHours(), m=fA.getMinutes(); let fIni=new Date(fA); if(h>12||(h===12&&m>0)) fIni.setDate(fIni.getDate()+1); while(!esDiaHabil(fIni)) fIni.setDate(fIni.getDate()+1); fIni.setHours(7,0,0,0); return fIni; }
+function calcFechaLimite(fIni,nivel){ const d=CONFIG.nivelesDias[nivel]||5; const f=sumarDiasHabiles(fIni,d); f.setHours(12,0,0,0); return f; }
+
+// ============================================================
+// AUSENCIAS SECRETARIOS
+// ============================================================
+function estaSecretarioAusente(secId, fecha){
+  if(!state.ausencias || state.ausencias.length === 0) return false;
+  const f = parseLocalDate(fecha);
+  if(!f) return false;
+  f.setHours(0,0,0,0);
+  return state.ausencias.some(a => {
+    if(a.secretarioId !== secId) return false;
+    const ini = parseLocalDate(a.fechaInicio); ini.setHours(0,0,0,0);
+    const fin = a.fechaFin ? parseLocalDate(a.fechaFin) : parseLocalDate(a.fechaInicio);
+    fin.setHours(0,0,0,0);
+    return f >= ini && f <= fin;
+  });
+}
+async function agregarAusencia(secretarioId, fechaInicio, fechaFin){
+  if(!secretarioId || !fechaInicio){ showToast('Debe seleccionar secretario y fecha de inicio','warning'); return false; }
+  const ini = parseLocalDate(fechaInicio); ini.setHours(0,0,0,0);
+  const fin = fechaFin ? parseLocalDate(fechaFin) : parseLocalDate(fechaInicio);
+  fin.setHours(0,0,0,0);
+  if(fin < ini){ showToast('La fecha fin no puede ser anterior a la fecha inicio','warning'); return false; }
+  const solapada = state.ausencias.some(a => {
+    if(a.secretarioId !== secretarioId) return false;
+    const aIni = parseLocalDate(a.fechaInicio); aIni.setHours(0,0,0,0);
+    const aFin = a.fechaFin ? parseLocalDate(a.fechaFin) : parseLocalDate(a.fechaInicio);
+    aFin.setHours(0,0,0,0);
+    return !(fin < aIni || ini > aFin);
+  });
+  if(solapada){ showToast('Ya existe una ausencia para ese período','warning'); return false; }
+  const nueva = { id: genId(), secretarioId, fechaInicio, fechaFin: fechaFin || null };
+  state.ausencias.push(nueva);
+  await updateAusencias(state.ausencias);
+  showToast('Ausencia registrada','success');
+  return true;
+}
+async function eliminarAusencia(id){
+  state.ausencias = state.ausencias.filter(a => a.id !== id);
+  await updateAusencias(state.ausencias);
+  renderAusenciasModal();
+  renderSecretariosEstado();
+  showToast('Ausencia eliminada','info');
+}
+async function updateAusencias(arr){
+  try{ await db.collection('operador').doc('ausencias').set({ ausencias: arr }); }
+  catch(e){ console.error('updateAusencias', e); showToast('Error al guardar ausencias','danger'); }
+}
+function renderAusenciasModal(){
+  const list = document.getElementById('ausenciasList');
+  if(!state.ausencias || state.ausencias.length === 0){
+    list.innerHTML = '<div class="text-muted">No hay ausencias registradas.</div>';
+    return;
+  }
+  list.innerHTML = state.ausencias.map(a => {
+    const sec = CONFIG.secretarios.find(s => s.id === a.secretarioId);
+    const nombre = sec ? sec.nombre : 'Desconocido';
+    return `<div class="ausencia-item">
+      <span class="fechas"><strong>${nombre}</strong> · ${fmtDateShort(a.fechaInicio)}${a.fechaFin ? ' → ' + fmtDateShort(a.fechaFin) : ' (solo día)'}</span>
+      <button class="btn btn-sm btn-outline-danger btn-eliminar-ausencia" data-id="${a.id}" style="font-size:.7rem;padding:2px 8px;"><i class="bi bi-trash"></i></button>
+    </div>`;
+  }).join('');
+  list.querySelectorAll('.btn-eliminar-ausencia').forEach(btn => {
+    btn.addEventListener('click', async function(){ await eliminarAusencia(this.dataset.id); });
+  });
+}
+
+// ============================================================
+// AUSENCIAS EMPLEADOS
+// ============================================================
+async function toggleAusenciaEmpleado(empId){
+  if(!Array.isArray(state.empleadosCfg) || state.empleadosCfg.length === 0){
+    state.empleadosCfg = CONFIG.empleados.map(e => ({id:e.id, ausente:false, fechaReintegro:null}));
+  }
+  let e = state.empleadosCfg.find(se => se.id === empId);
+  if(!e){ e = {id:empId, ausente:false, fechaReintegro:null}; state.empleadosCfg.push(e); }
+  const previo = {ausente:e.ausente, fechaReintegro:e.fechaReintegro};
+
+  e.ausente = !e.ausente;
+  e.fechaReintegro = e.ausente ? null : new Date().toISOString();
+  state.empleadosAusentes = state.empleadosCfg.filter(x => x.ausente === true).map(x => x.id);
+  renderAusenciasEmpleadosModal();
+  renderPreview();
+  renderRecientes();
+  renderTablasEquidad();
+
+  try{
+    await db.collection('operador').doc('secretario_config').set({empleados: state.empleadosCfg},{merge:true});
+    if(e.ausente) showToast(`⛔ ${getEmpName(empId)} ausente`,'warning');
+    else showToast(`✅ ${getEmpName(empId)} reintegrado`,'success');
+  }catch(err){
+    console.error('toggleAusenciaEmpleado', err);
+    const r = state.empleadosCfg.find(x => x.id === empId);
+    if(r){ r.ausente = previo.ausente; r.fechaReintegro = previo.fechaReintegro; }
+    state.empleadosAusentes = state.empleadosCfg.filter(x => x.ausente === true).map(x => x.id);
+    renderAusenciasEmpleadosModal();
+    renderPreview();
+    renderRecientes();
+    renderTablasEquidad();
+    showToast('Error al guardar config','danger');
+  }
+}
+function renderAusenciasEmpleadosModal(){
+  const cont = document.getElementById('ausenciasEmpleadosList');
+  if(!cont) return;
+  cont.innerHTML = `<div class="table-wrap">
+    <table class="table-modern table" style="min-width:0;width:100%;">
+      <thead><tr><th>Empleado</th><th>Estado</th><th>Acciones</th></tr></thead>
+      <tbody>
+        ${getSortedEmployees().map(emp => {
+          const aus = estaEmpleadoAusente(emp.id);
+          return `<tr class="${aus ? 'row-ausente' : 'row-presente'}">
+            <td><strong>${emp.nombre}</strong></td>
+            <td>${aus ? '<span class="badge bg-danger">Ausente</span>' : '<span class="badge bg-success">Activo</span>'}</td>
+            <td><button type="button" class="btn btn-sm ${aus ? 'btn-ausente' : 'btn-reintegrado'} btn-toggle-ausencia" data-emp="${emp.id}">${aus ? 'Reintegro' : 'Ausente'}</button></td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+// ============================================================
+// RENDER SECRETARIOS PRESENTES / AUSENTES
+// ============================================================
+function renderSecretariosEstado(){
+  const el = document.getElementById('secretariosEstado');
+  if(!el) return;
+  const hoyISO = new Date().toISOString();
+  const presentes = [];
+  const ausentes = [];
+  CONFIG.secretarios.forEach(sec => {
+    if(estaSecretarioAusente(sec.id, hoyISO)) ausentes.push(sec);
+    else presentes.push(sec);
+  });
+
+  let html = '';
+  html += `<div class="sec-estado-row">`;
+  html += `<span class="sec-estado-label presentes">✓ Presentes:</span>`;
+  if(presentes.length === 0){
+    html += `<span class="text-muted" style="font-size:.7rem;">Ninguno</span>`;
+  } else {
+    presentes.forEach(s => { html += `<span class="sec-badge-presente">${s.nombre}</span>`; });
+  }
+  html += `</div>`;
+
+  html += `<div class="sec-estado-row">`;
+  html += `<span class="sec-estado-label ausentes">✗ Ausentes:</span>`;
+  if(ausentes.length === 0){
+    html += `<span class="text-muted" style="font-size:.7rem;">Ninguno</span>`;
+  } else {
+    ausentes.forEach(s => { html += `<span class="sec-badge-ausente">${s.nombre}</span>`; });
+  }
+  html += `</div>`;
+
+  el.innerHTML = html;
+}
+
+// ============================================================
+// ROTACIÓN
+// ============================================================
+function getSortedEmployees(){ return [...CONFIG.empleados].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es',{sensitivity:'base'})); }
+function getSortedSecretarios(){ return [...CONFIG.secretarios].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es',{sensitivity:'base'})); }
+
+function getNextEmployeeSinSideEffects(tipo){
+  const sorted = getSortedEmployees();
+  if(sorted.length === 0) return { empleado:null, position:0, total:0, sinDisponibles:true };
+  const disponibles = sorted.filter(e => !empleadoNoAsignable(e.id, tipo));
+  if(disponibles.length === 0) return { empleado:null, position:0, total:sorted.length, sinDisponibles:true };
+  let startIdx = state.lastEmployeeIndex < 0 ? 0 : (state.lastEmployeeIndex + 1) % sorted.length;
+  for(let i=0; i<sorted.length; i++){
+    const idx = (startIdx + i) % sorted.length;
+    if(!empleadoNoAsignable(sorted[idx].id, tipo)){
+      const posDisponible = disponibles.findIndex(e=>e.id===sorted[idx].id) + 1;
+      return { empleado:sorted[idx], newIndex:idx, position:posDisponible, total:disponibles.length, totalGlobal:sorted.length };
+    }
+  }
+  return { empleado:null, position:0, total:sorted.length, sinDisponibles:true };
+}
+function getNextSecretarioSinSideEffects(){
+  const sorted = getSortedSecretarios();
+  if(sorted.length === 0) return { secretario:null, position:0, total:0, sinDisponibles:true };
+  const hoy = new Date();
+  const disponibles = sorted.filter(s => !estaSecretarioAusente(s.id, hoy.toISOString()));
+  if(disponibles.length === 0) return { secretario:null, position:0, total:sorted.length, sinDisponibles:true };
+  let startIdx = state.lastIndex < 0 ? 0 : (state.lastIndex + 1) % sorted.length;
+  for(let i=0; i<sorted.length; i++){
+    const idx = (startIdx + i) % sorted.length;
+    if(!estaSecretarioAusente(sorted[idx].id, hoy.toISOString())){
+      const posDisponible = disponibles.findIndex(s=>s.id===sorted[idx].id) + 1;
+      return { secretario:sorted[idx], newIndex:idx, position:posDisponible, total:disponibles.length, totalGlobal:sorted.length };
+    }
+  }
+  return { secretario:null, position:0, total:sorted.length, sinDisponibles:true };
+}
+
+// ============================================================
+// EQUIDAD (menor carga) — histórico + pases actuales
+// ============================================================
+const TIPO_NP = 'nuevo patrocinio';
+const TIPO_NPVF = 'nuevo patrocinio violencia familiar';
+const TIPO_FC = 'cejume formulario';
+function normTipoEq(t){ return (t||'').toString().trim().toLowerCase().replace(/\s+/g,' '); }
+// Cada columna de la tabla es una "categoría" con su propia equidad: el próximo pase de esa categoría
+// va al empleado (disponible) con MENOR cantidad en esa columna.
+const EQ_CATS = ['np','npvf','prot','eval','civ','lab','fc'];
+function categoriaEquidad(tipo){
+  const t = normTipoEq(tipo);
+  if(!t) return null;
+  if(t === TIPO_FC)   return 'fc';
+  if(t === TIPO_NP)   return 'np';
+  if(t === TIPO_NPVF) return 'npvf';
+  if(esTipoProteccion(tipo))      return 'prot';
+  if(esTipoEvaluacion(tipo))      return 'eval';
+  if(esMateriaLaboral(tipo))      return 'lab';
+  if(esMateriaCivilComercial(tipo)) return 'civ';
+  return null;
+}
+function esTipoPorEquidad(tipo){ return categoriaEquidad(tipo) !== null; }
+// Cuenta cada causa una sola vez por categoría. Una causa suma al empleado asignado y al original
+// (misma regla que el panel del Secretario). Form CEJUME: solo año en curso.
+function calcularConteosEquidad(){
+  const anio = new Date().getFullYear();
+  const res = {};
+  EQ_CATS.forEach(k => { res[k] = {}; CONFIG.empleados.forEach(e => { res[k][e.id] = 0; }); });
+  state.causas.forEach(c => {
+    const cat = categoriaEquidad(c.tipo);
+    if(!cat) return;
+    if(cat === 'fc'){
+      const d = fechaCausaEq(c);
+      if(!d || d.getFullYear() !== anio) return;
+      const id = c.empleadoAsignado || c.empleadoOriginal || c.empleadoId;
+      if(id && res.fc[id] !== undefined) res.fc[id]++;
+      return;
+    }
+    new Set([c.empleadoAsignado, c.empleadoOriginal].filter(Boolean)).forEach(id => {
+      if(res[cat][id] !== undefined) res[cat][id]++;
+    });
+  });
+  return res;
+}
+function fechaCausaEq(c){ const f = c.fechaAsignacion || c.fechaPaseSecretario; if(!f) return null; const d = new Date(f); return isNaN(d.getTime()) ? null : d; }
+function contarCausasEquidad(tipo, empId){
+  const cat = categoriaEquidad(tipo);
+  if(!cat) return 0;
+  const v = calcularConteosEquidad()[cat][empId];
+  return v || 0;
+}
+// Cuenta por tipo específico (para tablas)
+function contarCausasPorTipoEspecifico(tipoEspecifico, empId){
+  const anio = new Date().getFullYear();
+  const t = normTipoEq(tipoEspecifico);
+  return state.causas.filter(c => {
+    const ct = normTipoEq(c.tipo);
+    if(ct !== t) return false;
+    if(t === TIPO_FC){
+      const d = fechaCausaEq(c);
+      if(!d || d.getFullYear() !== anio) return false;
+      return (c.empleadoAsignado || c.empleadoOriginal || c.empleadoId || null) === empId;
+    }
+    return c.empleadoAsignado === empId || c.empleadoOriginal === empId;
+  }).length;
+}
+const EQ_ETIQUETAS = { np:'N.P.', npvf:'N.P.V.F.', prot:'Acc. Prot. Personas', eval:'Evaluación', civ:'Civil y Comercial', lab:'Laboral' };
+function etiquetaEquidad(tipo){
+  const cat = categoriaEquidad(tipo);
+  return cat === 'fc' ? `FormCEJUME ${new Date().getFullYear()}` : (EQ_ETIQUETAS[cat] || 'Total');
+}
+// Elige al empleado disponible con menor carga en la columna (categoría). 'tipoDisp' solo se usa para
+// las exclusiones por tipo; los empates se resuelven por orden alfabético.
+function getNextEmployeePorCategoria(cat, tipoDisp, etiqueta){
+  const sorted = getSortedEmployees();
+  const disponibles = sorted.filter(e => !empleadoNoAsignable(e.id, tipoDisp));
+  if(disponibles.length === 0) return { empleado:null, position:0, total:sorted.length, sinDisponibles:true };
+  const cantidades = calcularConteosEquidad()[cat];
+  let mejor = null, mejorCant = Infinity;
+  disponibles.forEach(e => {
+    const n = cantidades[e.id];
+    if(n < mejorCant){ mejor = e; mejorCant = n; }
+  });
+  return { empleado:mejor, newIndex:sorted.findIndex(e=>e.id===mejor.id), position:disponibles.findIndex(e=>e.id===mejor.id)+1, total:disponibles.length, totalGlobal:sorted.length, porTipo:true, cantidad:mejorCant, cantidades, etiqueta,
+           hint:`Menor carga: ${mejorCant} en ${etiqueta}` };
+}
+function getNextEmployeePorTipo(tipo){
+  return getNextEmployeePorCategoria(categoriaEquidad(tipo), tipo, etiquetaEquidad(tipo));
+}
+
+function getEmpleadoParaPase(tipo){
+  return esTipoPorEquidad(tipo) ? getNextEmployeePorTipo(tipo) : getNextEmployeeSinSideEffects(tipo);
+}
+
+let _ultimoRefrescoEq = 0;
+async function refrescarCargaEquidad(){
+  const tipo = document.getElementById('inpTipo')?.value || '';
+  if(!esTipoPorEquidad(tipo)) return;
+  if(Date.now() - _ultimoRefrescoEq < 4000) return;
+  _ultimoRefrescoEq = Date.now();
+  await loadState();
+  renderPreview();
+  renderTablasEquidad();
+}
+
+async function guardarConfiguracion(){
+  try{
+    await db.collection('operador').doc('config').set({
+      lastIndex: state.lastIndex,
+      lastEmployeeIndex: state.lastEmployeeIndex
+    }, { merge:true });
+  }catch(e){ console.error('guardarConfiguracion', e); }
+}
+
+// ============================================================
+// FIRESTORE
+// ============================================================
+async function loadState(){
+  try{
+    const snap = await db.collection('operador').get();
+    const causas = [];
+    let ausencias = [];
+    let cfg = { lastIndex:-1, lastEmployeeIndex:-1 };
+    snap.forEach(doc => {
+      const data = doc.data();
+      if(doc.id === 'config'){ cfg = data; return; }
+      if(doc.id === 'ausencias'){ ausencias = data.ausencias || []; return; }
+      if(doc.id === 'secretario_config') return;
+      if(doc.id === 'tipos_custom') return;
+      if(esNumeroValido(data.numero)){ if(!data.id) data.id = doc.id; causas.push(data); }
+    });
+    state.causas = causas;
+    state.ausencias = ausencias;
+    state.lastIndex = cfg.lastIndex ?? -1;
+    state.lastEmployeeIndex = cfg.lastEmployeeIndex ?? -1;
+
+    const cfgDoc = await db.collection('operador').doc('secretario_config').get();
+    if(cfgDoc.exists){
+      const empCfg = cfgDoc.data().empleados || [];
+      state.empleadosCfg = empCfg;
+      state.empleadosAusentes = empCfg.filter(e => e.ausente === true).map(e => e.id);
+      state.exclusiones = cfgDoc.data().exclusionesTipo || {};
+    } else {
+      state.empleadosCfg = [];
+      state.empleadosAusentes = [];
+      state.exclusiones = {};
+    }
+  }catch(e){
+    console.error(e);
+    showToast('Error al cargar datos','danger');
+  }
+}
+async function addCausa(c){ await db.collection('operador').doc(c.id).set(c); }
+
+function iniciarListenerEmpleadosAusentes(){
+  if(unsubscribeSecretarioConfig) unsubscribeSecretarioConfig();
+  unsubscribeSecretarioConfig = db.collection('operador').doc('secretario_config').onSnapshot(doc => {
+    if(doc.exists){
+      const empCfg = doc.data().empleados || [];
+      const antes = state.empleadosAusentes.slice();
+      state.empleadosCfg = empCfg;
+      state.empleadosAusentes = empCfg.filter(e => e.ausente === true).map(e => e.id);
+
+      const exclPrev = state.exclusiones || {};
+      const exclNuevo = doc.data().exclusionesTipo || {};
+      state.exclusiones = exclNuevo;
+      let exclCambio = false;
+      new Set([...Object.keys(exclPrev), ...Object.keys(exclNuevo)]).forEach(id => {
+        const a = Array.isArray(exclPrev[id]) ? exclPrev[id] : [];
+        const b = Array.isArray(exclNuevo[id]) ? exclNuevo[id] : [];
+        const na = a.map(normTipoEq), nb = b.map(normTipoEq);
+        b.forEach((t,i) => { if(!na.includes(nb[i])){ exclCambio = true; showToast(`⛔ ${getEmpName(id)} excluido de «${t}»`,'warning'); } });
+        a.forEach((t,i) => { if(!nb.includes(na[i])){ exclCambio = true; showToast(`✅ ${getEmpName(id)} vuelve a recibir «${t}»`,'success'); } });
+      });
+      if(exclCambio){ renderPreview(); renderTablasEquidad(); }
+      if(JSON.stringify(antes) !== JSON.stringify(state.empleadosAusentes)){
+        const nuevos = state.empleadosAusentes.filter(id => !antes.includes(id));
+        const reintegrados = antes.filter(id => !state.empleadosAusentes.includes(id));
+        nuevos.forEach(id => showToast(`⛔ ${getEmpName(id)} marcado como ausente — excluido de rotación`,'warning'));
+        reintegrados.forEach(id => showToast(`✅ ${getEmpName(id)} reintegrado — vuelve a rotación`,'success'));
+        renderAusenciasEmpleadosModal();
+        renderPreview();
+        renderRecientes();
+        renderTablasEquidad();
+      }
+    }
+  }, err => console.error('Listener secretario_config:', err));
+}
+
+// ============================================================
+// TIPOS PERSONALIZADOS
+// ============================================================
+async function cargarTiposPersonalizados(){
+  try{
+    const doc = await db.collection('operador').doc('tipos_custom').get();
+    if(doc.exists){
+      const tipos = doc.data().tipos || [];
+      const tiposList = document.getElementById('tiposList');
+      tipos.forEach(t => {
+        if(!CONFIG.tipos.includes(t)){
+          CONFIG.tipos.push(t);
+          const o = document.createElement('option'); o.value = t; tiposList.appendChild(o);
+        }
+      });
+    }
+  }catch(e){ console.error('Error cargando tipos custom:', e); }
+}
+
+async function guardarNuevoTipo(){
+  const nuevoTipo = document.getElementById('inpNuevoTipo').value.trim();
+  if(!nuevoTipo){ showToast('Escriba el nuevo tipo','warning'); return; }
+  if(nuevoTipo.length < 3){ showToast('El tipo debe tener al menos 3 caracteres','warning'); return; }
+
+  const existente = CONFIG.tipos.find(t => t.toLowerCase() === nuevoTipo.toLowerCase());
+  if(existente){
+    showToast(`El tipo "${existente}" ya existe en el listado`,'info');
+    document.getElementById('inpTipo').value = existente;
+    document.getElementById('nuevoTipoContainer').style.display = 'none';
+    document.getElementById('inpNuevoTipo').value = '';
+    return;
+  }
+
+  CONFIG.tipos.push(nuevoTipo);
+  const tiposList = document.getElementById('tiposList');
+  const o = document.createElement('option');
+  o.value = nuevoTipo;
+  tiposList.appendChild(o);
+
+  document.getElementById('inpTipo').value = nuevoTipo;
+  document.getElementById('nuevoTipoContainer').style.display = 'none';
+  document.getElementById('inpNuevoTipo').value = '';
+
+  showToast(`✅ Tipo "${nuevoTipo}" agregado al listado`,'success');
+
+  try{
+    await db.collection('operador').doc('tipos_custom').set({
+      tipos: firebase.firestore.FieldValue.arrayUnion(nuevoTipo)
+    }, { merge: true });
+  }catch(e){ console.error('Error guardando tipo custom:', e); }
+}
+
+function toggleNuevoTipoField(){
+  const val = document.getElementById('inpTipo').value.trim();
+  const container = document.getElementById('nuevoTipoContainer');
+  if(val === 'Otro'){
+    container.style.display = 'block';
+    setTimeout(()=>{ const inp = document.getElementById('inpNuevoTipo'); if(inp) inp.focus(); }, 50);
+  } else {
+    container.style.display = 'none';
+    document.getElementById('inpNuevoTipo').value = '';
+  }
+}
+
+// ============================================================
+// REGISTRO DE CAUSA
+// ============================================================
+async function registrarCausa(num, tipo, obs, nivel, accion, motivo, dependencia, modo, fuentes, manual){
+  if(!num.trim()){ showToast('Ingrese número de expediente','warning'); return false; }
+
+  const now = new Date().toISOString();
+  let estado, empleadoAsignado=null, secretarioId=null, fechaAsignacion=null, fechaLimite=null, accionHist='';
+  let asignacionManual=false, empleadoSugerido=null, secretarioSugerido=null;
+
+  if(accion === 'asignar'){
+    // Pases por equidad: se vuelven a leer los datos justo antes de asignar
+    if(esTipoPorEquidad(tipo)) await loadState();
+    const emp = getEmpleadoParaPase(tipo);
+    const sec = getNextSecretarioSinSideEffects();
+
+    const manualEmpId = manual && manual.empleadoId ? manual.empleadoId : null;
+    const manualSecId = manual && manual.secretarioId ? manual.secretarioId : null;
+    if(manualEmpId && empleadoNoAsignable(manualEmpId, tipo)){
+      showToast(`⚠️ ${getEmpName(manualEmpId)} no está disponible para este pase. Elija otro empleado.`,'warning'); return false;
+    }
+    if(manualSecId && estaSecretarioAusente(manualSecId, now)){
+      showToast(`⚠️ ${getSecName(manualSecId)} está ausente hoy. Elija otro secretario.`,'warning'); return false;
+    }
+    const sugEmpId = emp.empleado ? emp.empleado.id : null;
+    const sugSecId = sec.secretario ? sec.secretario.id : null;
+    const empCambiado = !!manualEmpId && manualEmpId !== sugEmpId;
+    const secCambiado = !!manualSecId && manualSecId !== sugSecId;
+    asignacionManual = empCambiado || secCambiado;
+    if(empCambiado) empleadoSugerido = sugEmpId;
+    if(secCambiado) secretarioSugerido = sugSecId;
+
+    if(!manualEmpId && emp.sinDisponibles) showToast('⚠️ No hay empleados disponibles para este tipo (ausentes o excluidos). Se registrará sin asignar.','warning');
+    if(!manualSecId && sec.sinDisponibles) showToast('⚠️ No hay secretarios disponibles. Se registrará sin secretario.','warning');
+
+    empleadoAsignado = manualEmpId || sugEmpId;
+    secretarioId = manualSecId || sugSecId;
+
+    estado = 'en_proceso';
+    fechaAsignacion = now;
+    const fIni = calcFechaInicio(now);
+    const fLim = calcFechaLimite(fIni, parseInt(nivel));
+    fechaLimite = fLim.toISOString();
+
+    const empNombre = empleadoAsignado ? getEmpName(empleadoAsignado) : 'Sin asignar (sin empleados disponibles)';
+    const secNombre = secretarioId ? getSecName(secretarioId) : 'Sin secretario';
+    accionHist = `Asignado (Nivel ${nivel}) a ${empNombre} — Secretario: ${secNombre}`;
+    const notas = [];
+    if(empCambiado) notas.push(`empleado elegido manualmente (sugerido: ${sugEmpId ? getEmpName(sugEmpId) : 'nadie'})`);
+    if(secCambiado) notas.push(`secretario elegido manualmente (sugerido: ${sugSecId ? getSecName(sugSecId) : 'nadie'})`);
+    if(notas.length) accionHist += ' · ' + notas.join('; ');
+
+    if(emp.empleado && !emp.porTipo && !empCambiado) state.lastEmployeeIndex = emp.newIndex;
+    if(sec.secretario && !secCambiado) state.lastIndex = sec.newIndex;
+    await guardarConfiguracion();
+  } else if(accion === 'directo'){
+    const sec = getNextSecretarioSinSideEffects();
+    const manualSecId = manual && manual.secretarioId ? manual.secretarioId : null;
+    if(manualSecId && estaSecretarioAusente(manualSecId, now)){
+      showToast(`⚠️ ${getSecName(manualSecId)} está ausente hoy. Elija otro secretario.`,'warning'); return false;
+    }
+    const sugSecId = sec.secretario ? sec.secretario.id : null;
+    const secCambiado = !!manualSecId && manualSecId !== sugSecId;
+    if(!manualSecId && sec.sinDisponibles) showToast('⚠️ No hay secretarios disponibles. Se registrará sin secretario.','warning');
+    asignacionManual = secCambiado;
+    if(secCambiado) secretarioSugerido = sugSecId;
+    secretarioId = manualSecId || sugSecId;
+    estado = 'en_secretaria';
+    const secNombre = secretarioId ? getSecName(secretarioId) : 'Sin secretario';
+    accionHist = `Pase directo a Secretario (sin empleado) — Secretario: ${secNombre}` +
+      (secCambiado ? ` · secretario elegido manualmente (sugerido: ${sugSecId ? getSecName(sugSecId) : 'nadie'})` : '');
+    if(sec.secretario && !secCambiado) state.lastIndex = sec.newIndex;
+    await guardarConfiguracion();
+  } else if(accion === 'devolver'){
+    estado = 'devuelto_siged'; accionHist = 'Devuelto a SIGED';
+  } else if(accion === 'remitir'){
+    estado = 'remitido'; accionHist = `Remitido a ${dependencia||'—'}`;
+  } else {
+    estado = 'rechazado'; accionHist = 'Rechazado';
+  }
+
+  const causa = {
+    id: genId(),
+    numero: num.trim().toUpperCase(),
+    tipo: tipo||'Otro',
+    nivelOperador: parseInt(nivel)||2,
+    nivelSecretario: parseInt(nivel)||2,
+    modoIntervencion: modo||'',
+    observaciones: obs||'',
+    estado,
+    empleadoAsignado,
+    empleadoNombre: empleadoAsignado ? getEmpName(empleadoAsignado) : null,
+    empleadoId: empleadoAsignado,
+    secretarioId,
+    secretarioNombre: secretarioId ? getSecName(secretarioId) : null,
+    operador: currentOperator,
+    fechaPaseSecretario: now,
+    fechaAsignacion,
+    fechaLimite,
+    fechaFinalizacion: null,
+    fechaResolucionEmpleado: null,
+    motivoAccion: motivo||null,
+    dependenciaRemision: dependencia||null,
+    fuenteSiged: fuentes.siged||false,
+    fuenteZimbra: fuentes.zimbra||false,
+    fuenteDeut: fuentes.deut||false,
+    asignacionManual,
+    paseDirecto: accion === 'directo',
+    empleadoSugerido,
+    secretarioSugerido,
+    historial: [{
+      fecha: now,
+      accion: accionHist,
+      usuario: currentOperator,
+      comentario: motivo || obs || 'Sin observaciones'
+    }]
+  };
+
+  try{
+    await addCausa(causa);
+    state.causas.push(causa);
+    return true;
+  }catch(e){
+    console.error(e);
+    showToast('Error al guardar','danger');
+    return false;
+  }
+}
+
+// ============================================================
+// FILTROS
+// ============================================================
+function getFilterValues(){
+  return {
+    search: (document.getElementById('filterSearch')?.value || '').trim().toLowerCase(),
+    fecha: document.getElementById('filterFecha')?.value || '',
+    secretario: document.getElementById('filterSecretario')?.value || '',
+    empleado: document.getElementById('filterEmpleado')?.value || '',
+    tipo: document.getElementById('filterTipo')?.value || '',
+    modo: document.getElementById('filterModo')?.value || '',
+    nivel: document.getElementById('filterNivel')?.value || '',
+    fuente: document.getElementById('filterFuente')?.value || ''
+  };
+}
+function applyFilters(list){
+  const f = getFilterValues();
+  let r = list;
+  if(f.search){
+    r = r.filter(c => {
+      const fields = [c.numero, c.tipo, c.observaciones, c.motivoAccion, c.dependenciaRemision, c.modoIntervencion, c.empleadoNombre, c.secretarioNombre];
+      return fields.some(x => (x||'').toString().toLowerCase().includes(f.search));
+    });
+  }
+  if(f.fecha){
+    r = r.filter(c => {
+      const fechas = [c.fechaAsignacion, c.fechaPaseSecretario, c.fechaFinalizacion, c.fechaLimite];
+      return fechas.some(iso => {
+        if(!iso) return false;
+        const d = new Date(iso);
+        const ymd = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+        return ymd === f.fecha;
+      });
+    });
+  }
+  if(f.secretario) r = r.filter(c => c.secretarioId === f.secretario);
+  if(f.empleado) r = r.filter(c => c.empleadoAsignado === f.empleado);
+  if(f.tipo) r = r.filter(c => c.tipo === f.tipo);
+  if(f.modo) r = r.filter(c => c.modoIntervencion === f.modo);
+  if(f.nivel) r = r.filter(c => String(c.nivelOperador) === f.nivel);
+  if(f.fuente){
+    r = r.filter(c => {
+      if(f.fuente === 'siged') return !!c.fuenteSiged;
+      if(f.fuente === 'zimbra') return !!c.fuenteZimbra;
+      if(f.fuente === 'deut') return !!c.fuenteDeut;
+      return true;
+    });
+  }
+  return r;
+}
+function updateFilterStatus(total, filtered){
+  const el = document.getElementById('filterStatus');
+  if(!el) return;
+  const vals = getFilterValues();
+  const hasFilters = Object.values(vals).some(v => v && v.length > 0);
+  if(hasFilters){
+    el.innerHTML = `<i class="bi bi-funnel-fill"></i> Mostrando <strong>${filtered}</strong> de <strong>${total}</strong> coincidentes.`;
+    el.classList.add('show');
+  } else { el.classList.remove('show'); el.innerHTML = ''; }
+}
+function limpiarFiltrosPanel(){
+  ['filterSearch','filterFecha','filterSecretario','filterEmpleado','filterTipo','filterModo','filterNivel','filterFuente'].forEach(id => {
+    const el = document.getElementById(id); if(el) el.value = '';
+  });
+  pagination.recientes.page = 1;
+  pagination.rechazados.page = 1;
+  renderRecientes();
+  renderRechazados();
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+function render(){ renderPreview(); renderKPIs(); renderTablasEquidad(); renderRecientes(); renderRechazados(); renderSecretariosEstado(); }
+
+function motivoNoAsignable(id, tipo){
+  if(estaEmpleadoAusente(id)) return 'ausente';
+  if(estaExcluidoDeTipo(id, tipo)) return 'excluido de este tipo';
+  if(EMPLEADOS_EXCLUIDOS.includes(id) || esOperadorActivo(id)) return 'no recibe pases';
+  return '';
+}
+function setSelectHtml(sel, html){
+  if(sel.dataset.sig !== html){ sel.innerHTML = html; sel.dataset.sig = html; }
+}
+
+function renderPreview(){
+  const tipo = document.getElementById('inpTipo')?.value || '';
+  const emp = getEmpleadoParaPase(tipo);
+  const sec = getNextSecretarioSinSideEffects();
+  const hoyISO = new Date().toISOString();
+
+  const selE = document.getElementById('previewEmpleado');
+  const selS = document.getElementById('previewSecretario');
+  const hintE = document.getElementById('previewEmpleadoPos');
+  const hintS = document.getElementById('previewSecretarioPos');
+  if(!selE || !selS) return;
+
+  let curE = selE.value, curS = selS.value;
+  if(curE && empleadoNoAsignable(curE, tipo)){
+    showToast(`⚠️ ${getEmpName(curE)} ya no está disponible para este pase — se volvió a la asignación automática`,'warning');
+    curE = '';
+  }
+  if(curS && estaSecretarioAusente(curS, hoyISO)){
+    showToast(`⚠️ ${getSecName(curS)} ya no está disponible — se volvió a la asignación automática`,'warning');
+    curS = '';
+  }
+
+  const autoE = emp.empleado ? `⟳ Automático · ${emp.empleado.nombre}` : '⚠️ Sin empleados disponibles (elija uno)';
+  setSelectHtml(selE,
+    `<option value="">${autoE}</option><optgroup label="Elegir manualmente">` +
+    getSortedEmployees().map(e => {
+      const m = motivoNoAsignable(e.id, tipo);
+      const cant = (!m && emp.cantidades && emp.cantidades[e.id] !== undefined) ? ` · ${emp.cantidades[e.id]}` : '';
+      return `<option value="${e.id}"${m ? ' disabled' : ''}>${e.nombre}${m ? ` (${m})` : cant}</option>`;
+    }).join('') + `</optgroup>`);
+  selE.value = curE;
+
+  if(curE && !(emp.empleado && emp.empleado.id === curE)){
+    hintE.innerHTML = `<span class="rot-manual"><i class="bi bi-pencil-fill"></i> Modificado manualmente</span> · sugerido: ${emp.empleado ? emp.empleado.nombre : '—'}<button type="button" class="rot-reset" data-sel="previewEmpleado">Restablecer</button>`;
+  } else if(emp.empleado){
+    hintE.textContent = emp.hint ? emp.hint : (emp.porTipo ? `${emp.cantidad} en ${emp.etiqueta}` : `Turno ${emp.position} de ${emp.total} disponibles`);
+  } else { hintE.textContent = ''; }
+
+  const autoS = sec.secretario ? `⟳ Automático · ${sec.secretario.nombre}` : '⚠️ Sin secretarios disponibles (elija uno)';
+  setSelectHtml(selS,
+    `<option value="">${autoS}</option><optgroup label="Elegir manualmente">` +
+    getSortedSecretarios().map(x => {
+      const aus = estaSecretarioAusente(x.id, hoyISO);
+      return `<option value="${x.id}"${aus ? ' disabled' : ''}>${x.nombre}${aus ? ' (ausente)' : ''}</option>`;
+    }).join('') + `</optgroup>`);
+  selS.value = curS;
+
+  if(curS && !(sec.secretario && sec.secretario.id === curS)){
+    hintS.innerHTML = `<span class="rot-manual"><i class="bi bi-pencil-fill"></i> Modificado manualmente</span> · sugerido: ${sec.secretario ? sec.secretario.nombre : '—'}<button type="button" class="rot-reset" data-sel="previewSecretario">Restablecer</button>`;
+  } else if(sec.secretario){
+    hintS.textContent = `Turno ${sec.position} de ${sec.total} disponibles`;
+  } else { hintS.textContent = ''; }
+
+  renderAusentesList();
+  renderExcluidosTipo();
+}
+
+function renderExcluidosTipo(){
+  const el = document.getElementById('excluidosTipoList');
+  if(!el) return;
+  const tipo = (document.getElementById('inpTipo')?.value || '').trim();
+  const nombres = tipo ? CONFIG.empleados.filter(e => estaExcluidoDeTipo(e.id, tipo)).map(e => e.nombre) : [];
+  if(!nombres.length){ el.style.display = 'none'; el.innerHTML = ''; return; }
+  const esc = x => String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  el.style.display = 'flex';
+  el.innerHTML = `<span class="label-mini">Excluidos de «${esc(tipo)}»:</span>` + nombres.map(n => `<span class="emp-excluido-badge">${esc(n)}</span>`).join('');
+}
+
+function renderAusentesList(){
+  const el = document.getElementById('ausentesList');
+  if(!el) return;
+  if(state.empleadosAusentes.length === 0){
+    el.innerHTML = '<span class="label-mini" style="color:#059669;">✓ Todos los empleados activos</span>';
+    return;
+  }
+  const nombres = state.empleadosAusentes.map(id => getEmpName(id)).filter(Boolean);
+  el.innerHTML = `<span class="label-mini">Empleados ausentes:</span>` +
+    nombres.map(n => `<span class="emp-ausente-badge">${n}</span>`).join('');
+}
+
+function renderKPIs(){
+  const panel = document.getElementById('kpiPanel');
+  if(!panel) return;
+  const todas = state.causas.filter(c => esNumeroValido(c.numero));
+  const totalGlobal = todas.length;
+  const totalEmpleados = todas.filter(c => c.empleadoAsignado).length;
+  const remitidos = todas.filter(c => c.estado === 'remitido').length;
+  const rechazados = todas.filter(c => c.estado === 'rechazado').length;
+  const devueltos = todas.filter(c => c.estado === 'devuelto_siged').length;
+
+  const secStats = [...CONFIG.secretarios]
+    .sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'))
+    .map(sec => ({ ...sec, count: todas.filter(c => c.secretarioId === sec.id).length }));
+
+  let html = '';
+  html += `<div class="kpi-card total" title="Total de causas en la base"><div class="num">${totalGlobal}</div><div class="lbl">Total Global</div></div>`;
+  html += `<div class="kpi-card sec" title="Total de causas asignadas a empleados"><div class="num">${totalEmpleados}</div><div class="lbl">Empleados</div></div>`;
+  secStats.forEach(s => {
+    const nombreCorto = s.nombre.split(' ')[0];
+    html += `<div class="kpi-card sec" title="${s.nombre}"><div class="num">${s.count}</div><div class="lbl">${nombreCorto}</div></div>`;
+  });
+  html += `<div class="kpi-card rem" title="Remitidos"><div class="num">${remitidos}</div><div class="lbl">Remitidos</div></div>`;
+  html += `<div class="kpi-card rech" title="Rechazados"><div class="num">${rechazados}</div><div class="lbl">Rechazados</div></div>`;
+  html += `<div class="kpi-card dev" title="Devueltos"><div class="num">${devueltos}</div><div class="lbl">Devueltos</div></div>`;
+
+  panel.innerHTML = html;
+}
+
+// ============================================================
+// TABLAS DE EQUIDAD (Nuevo Patrocinio + Form CEJUME)
+// Coinciden con el panel del Secretario porque se calculan
+// con los mismos datos (histórico + pases actuales en Firestore)
+// ============================================================
+// Columnas estadísticas (no suman al Total ni afectan el reparto): Acción de protección de personas,
+// Evaluación (Art. 42 CCCN), materia Civil y Comercial y materia Laboral (sin distinguir acentos ni mayúsculas)
+function _tipoStat(t){ return (t||'').toString().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s+/g,' '); }
+function esTipoProteccion(t){ return /^(accion de )?proteccion de personas?$/.test(_tipoStat(t)); }
+function esTipoEvaluacion(t){ return /^evaluacion\b/.test(_tipoStat(t)); }
+// MATERIA LABORAL — procesos regidos por la LCT (Ley 20.744), Ley de Riesgos del Trabajo (24.557 / 27.348),
+// y normas procesales laborales: despido, accidente de trabajo, enfermedad profesional, diferencias salariales, etc.
+const _RE_LABORAL = [
+  /^laboral/, /\blaboral(es)?\b/, /despido/, /accidentes? (de|del) trabajo/, /enfermedades? profesional/,
+  /riesgos? del trabajo/, /diferencias? salarial/, /certificado de trabajo/, /reinstalacion/, /\blct\b/,
+  /cobro de haberes/, /indemnizacion (por )?(despido|antiguedad)/
+];
+function esMateriaLaboral(t){ const s=_tipoStat(t); return _RE_LABORAL.some(r=>r.test(s)); }
+// MATERIA CIVIL Y COMERCIAL — procesos patrimoniales y de derecho civil/comercial (CCCN Libros Primero a Sexto
+// salvo Familia y capacidad, que tramitan ante el fuero de Familia; y CPCC): desalojo, daños y perjuicios,
+// prescripción adquisitiva (usucapión), sucesiones, diligencias preliminares, cobros y ejecuciones, contratos,
+// derechos reales, consumidor, concursos y quiebras, etc.
+const _RE_CIVIL_COMERCIAL = [
+  /^danos?( y perjuicios?)?\b/, /^responsabilidad civil/, /^indemnizacion (por )?danos/, /^dano moral/,
+  /^desalojo/, /^interdicto/, /^accion(es)? posesoria/, /^reivindicacion/, /^prescripcion adquisitiva/, /^usucapion/,
+  /^division de condominio/, /^escrituracion/, /^sucesi(on|ones)\b/, /^sucesorio/, /^declaratoria de herederos/,
+  /^diligencias? preliminar(es)?/, /^cobro de pesos/, /^juicio ejecutivo/, /^ejecutivo\b/,
+  /^ejecucion (hipotecaria|prendaria|de (honorarios|cheque|pagare|alquileres|expensas))/,
+  /^(resolucion|rescision|incumplimiento|cumplimiento) de contrato/, /^locacion/, /^consignacion/, /^simulacion/,
+  /^nulidad de (acto|contrato|escritura)/, /^(defensa del )?consumidor/, /^relacion de consumo/,
+  /^(concurso|quiebra)\b/, /^sociedad(es)?\b/, /^civil( y comercial)?\b/, /^comercial\b/
+];
+function esMateriaCivilComercial(t){ if(esMateriaLaboral(t)) return false; const s=_tipoStat(t); return _RE_CIVIL_COMERCIAL.some(r=>r.test(s)); }
+function renderTablasEquidad(){
+  const contNP = document.getElementById('tablaNPContainer');
+  const contFC = document.getElementById('tablaFCContainer');
+  const anioEl = document.getElementById('anioCejume');
+  const anio = new Date().getFullYear();
+  if(anioEl) anioEl.textContent = anio;
+  if(!contNP || !contFC) return;
+
+  const empleados = getSortedEmployees();
+
+  // Conteos por columna (los mismos que usa la lógica del próximo pase)
+  const conteos = calcularConteosEquidad();
+  const colsNP = [
+    { k:'np',   th:'N.P.',          title:'Nuevo patrocinio',                     tipoDisp:'Nuevo patrocinio' },
+    { k:'npvf', th:'N.P.V.F.',      title:'Nuevo patrocinio Violencia Familiar',  tipoDisp:'Nuevo patrocinio Violencia Familiar' },
+    { k:'prot', th:'Acc. Prot.',    title:'Acción de protección de personas',     tipoDisp:'' },
+    { k:'eval', th:'Evaluación',    title:'Evaluación Art. 42 C.C.C.N.',          tipoDisp:'Evaluación Art 42 C.C.C.N.' },
+    { k:'civ',  th:'Civil y Com.',  title:'Materia Civil y Comercial (desalojo, daños y perjuicios, prescripción adquisitiva, sucesiones, etc.)', tipoDisp:'' },
+    { k:'lab',  th:'Laboral',       title:'Materia Laboral (despido, accidentes de trabajo, diferencias salariales, etc.)', tipoDisp:'' }
+  ];
+  // Quién recibiría el próximo pase de cada columna (menor carga, entre los disponibles)
+  const proximo = {};
+  colsNP.forEach(c => {
+    const r = getNextEmployeePorCategoria(c.k, c.tipoDisp, c.th);
+    proximo[c.k] = r.empleado ? r.empleado.id : null;
+  });
+
+  const countFC = conteos.fc;
+  let totalFC = 0;
+  empleados.forEach(e => { totalFC += countFC[e.id]; });
+
+  // -------- Tabla Nuevo Patrocinio --------
+  const filasNP = empleados.map(e => {
+    const total = colsNP.reduce((s,c) => s + conteos[c.k][e.id], 0);
+    return { e, total, aus: estaEmpleadoAusente(e.id) };
+  });
+  const totalCol = {}; colsNP.forEach(c => { totalCol[c.k] = empleados.reduce((s,e) => s + conteos[c.k][e.id], 0); });
+  const totalGeneral = colsNP.reduce((s,c) => s + totalCol[c.k], 0);
+
+  contNP.innerHTML = `<table class="equity-table">
+    <thead>
+      <tr>
+        <th>Empleado</th>
+        <th>Total</th>
+        ${colsNP.map(c => `<th title="${c.title}">${c.th}</th>`).join('')}
+      </tr>
+    </thead>
+    <tbody>
+      ${filasNP.map(f => `<tr>
+          <td>${f.e.nombre}${f.aus ? ' <span class="badge-bloqueado">AUSENTE</span>' : ''}</td>
+          <td class="total-col">${f.total}</td>
+          ${colsNP.map(c => `<td class="${proximo[c.k] === f.e.id ? 'cell-next' : ''}"${proximo[c.k] === f.e.id ? ' title="Recibe el próximo pase de esta columna"' : ''}>${conteos[c.k][f.e.id]}</td>`).join('')}
+        </tr>`).join('')}
+      <tr class="total-row">
+        <td>TOTAL</td>
+        <td>${totalGeneral}</td>
+        ${colsNP.map(c => `<td>${totalCol[c.k]}</td>`).join('')}
+      </tr>
+    </tbody>
+  </table>`;
+
+  // -------- Tabla Form CEJUME --------
+  const filasFC = empleados.map(e => ({
+    e,
+    fc: countFC[e.id],
+    aus: estaEmpleadoAusente(e.id)
+  }));
+
+  // Próximo pase CEJUME: misma lógica que la asignación (menor carga entre los disponibles)
+  const rFC = getNextEmployeePorCategoria('fc', 'CEJUME Formulario', `FormCEJUME ${anio}`);
+  const proximoFC = rFC.empleado ? rFC.empleado.id : null;
+
+  contFC.innerHTML = `<table class="equity-table">
+    <thead>
+      <tr>
+        <th>Empleado</th>
+        <th>Form CEJUME ${anio}</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${filasFC.map(f => {
+        const esNext = proximoFC === f.e.id;
+        return `<tr class="${esNext ? 'row-next' : ''}">
+          <td>${f.e.nombre}${f.aus ? ' <span class="badge-bloqueado">AUSENTE</span>' : ''}${esNext ? ' <span class="next-badge">PRÓXIMO</span>' : ''}</td>
+          <td class="total-col${esNext ? ' cell-next' : ''}"${esNext ? ' title="Recibe el próximo pase de esta columna"' : ''}>${f.fc}</td>
+        </tr>`;
+      }).join('')}
+      <tr class="total-row">
+        <td>TOTAL</td>
+        <td>${totalFC}</td>
+      </tr>
+    </tbody>
+  </table>`;
+}
+
+function getBadgeEstado(estado){
+  const map = {
+    'en_secretaria':'<span class="badge-status badge-secretaria">📋 Secretaría</span>',
+    'en_proceso':'<span class="badge-status badge-proceso">🔄 En proceso</span>',
+    'finalizada':'<span class="badge-status badge-finalizada">✅ Finalizada</span>',
+    'en_defensor':'<span class="badge-status badge-defensor">⚖️ Defensor</span>',
+    'devuelto_siged':'<span class="badge-status badge-devuelto">↩️ Devuelto</span>',
+    'remitido':'<span class="badge-status badge-remitido">📤 Remitido</span>',
+    'rechazado':'<span class="badge-status badge-rechazado">🚫 Rechazado</span>'
+  };
+  return map[estado] || `<span class="badge-status">${estado}</span>`;
+}
+
+function renderRecientes(){
+  const container = document.getElementById('tablaRecientesContainer');
+  if(!container) return;
+
+  let list = state.causas.filter(c => c.operador === currentOperator);
+  if(searchTerm) list = list.filter(c => c.numero.toLowerCase().includes(searchTerm.toLowerCase()));
+  list = applyFilters(list);
+  list.sort((a,b)=> new Date(b.fechaPaseSecretario) - new Date(a.fechaPaseSecretario));
+
+  const {items, total, totalPages, page} = paginate(list, pagination.recientes);
+  updateFilterStatus(state.causas.filter(c => c.operador === currentOperator).length, list.length);
+
+  if(!items.length){
+    container.innerHTML = '<div class="empty-state"><i class="bi bi-inbox"></i>No hay pases registrados.</div>';
+    document.getElementById('paginationRecientes').innerHTML = '';
+    return;
+  }
+
+  container.innerHTML = `
+    <table class="table-modern">
+      <thead>
+        <tr>
+          <th>Expediente</th><th>Tipo</th><th>Nivel</th><th>Fuente</th>
+          <th>Empleado</th><th>Secretario</th><th>Fecha Pase</th><th>Estado</th><th>Acción</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${items.map(c => {
+          const fuentes = [];
+          if(c.fuenteSiged) fuentes.push('S');
+          if(c.fuenteZimbra) fuentes.push('Z');
+          if(c.fuenteDeut) fuentes.push('D');
+          const fuenteHtml = fuentes.length === 0 ? '<span class="badge-fuente">—</span>' : `<span class="badge-fuente">${fuentes.join('/')}</span>`;
+          const empNombre = c.empleadoAsignado ? getEmpName(c.empleadoAsignado) : (c.paseDirecto ? '<span class="badge-directo"><i class="bi bi-arrow-right-short"></i>Directo a Secretaría</span>' : '—');
+          const empAusente = c.empleadoAsignado && estaEmpleadoAusente(c.empleadoAsignado);
+          const secNombre = c.secretarioId ? getSecName(c.secretarioId) : '—';
+          return `
+          <tr class="${empAusente ? 'row-empleado-ausente' : ''}">
+            <td><strong>${c.numero}</strong></td>
+            <td style="font-size:.75rem;">${c.tipo||'—'}</td>
+            <td>N${c.nivelOperador}</td>
+            <td>${fuenteHtml}</td>
+            <td>${empNombre}${empAusente ? ' <span class="badge-bloqueado">BLOQUEADO</span>' : ''}</td>
+            <td style="font-size:.75rem;">${secNombre}</td>
+            <td style="font-size:.72rem;">${fmtDt(c.fechaPaseSecretario)}</td>
+            <td>${getBadgeEstado(c.estado)}</td>
+            <td><button class="btn-modern btn-outline-modern btn-sm-modern btn-hist" data-id="${c.id}"><i class="bi bi-eye"></i></button></td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+  `;
+
+  renderPagination('paginationRecientes', total, totalPages, page, pagination.recientes.perPage, (p,pp)=>{
+    pagination.recientes = {page:p, perPage:pp};
+    renderRecientes();
+  });
+  container.querySelectorAll('.btn-hist').forEach(b=>{
+    b.addEventListener('click', ()=> abrirHistorial(b.dataset.id));
+  });
+}
+
+function renderRechazados(){
+  const container = document.getElementById('tablaRechazadosContainer');
+  if(!container) return;
+
+  let list = state.causas.filter(c => c.operador === currentOperator && ['devuelto_siged','remitido','rechazado'].includes(c.estado));
+  if(searchTerm) list = list.filter(c => c.numero.toLowerCase().includes(searchTerm.toLowerCase()));
+  list = applyFilters(list);
+  list.sort((a,b)=> new Date(b.fechaPaseSecretario) - new Date(a.fechaPaseSecretario));
+
+  const {items, total, totalPages, page} = paginate(list, pagination.rechazados);
+
+  if(!items.length){
+    container.innerHTML = '<div class="empty-state"><i class="bi bi-check-circle" style="color:var(--success)"></i>Sin registros</div>';
+    document.getElementById('paginationRechazados').innerHTML = '';
+    return;
+  }
+
+  container.innerHTML = `
+    <table class="table-modern">
+      <thead><tr><th>Expediente</th><th>Tipo</th><th>Estado</th><th>Motivo</th><th>Fecha</th><th>Acción</th></tr></thead>
+      <tbody>
+        ${items.map(c => `
+          <tr class="${c.estado === 'devuelto_siged' ? 'tr-devuelto' : ''}">
+            <td><strong>${c.numero}</strong></td>
+            <td style="font-size:.75rem;">${c.tipo||'—'}</td>
+            <td>${getBadgeEstado(c.estado)}</td>
+            <td style="font-size:.75rem;">${c.motivoAccion || (c.historial && c.historial[c.historial.length-1]?.comentario) || '—'}</td>
+            <td style="font-size:.72rem;">${fmtDt(c.fechaPaseSecretario)}</td>
+            <td><button class="btn-modern btn-outline-modern btn-sm-modern btn-hist" data-id="${c.id}"><i class="bi bi-eye"></i></button></td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+
+  renderPagination('paginationRechazados', total, totalPages, page, pagination.rechazados.perPage, (p,pp)=>{
+    pagination.rechazados = {page:p, perPage:pp};
+    renderRechazados();
+  });
+  container.querySelectorAll('.btn-hist').forEach(b=>{
+    b.addEventListener('click', ()=> abrirHistorial(b.dataset.id));
+  });
+}
+
+// ============================================================
+// PAGINACIÓN
+// ============================================================
+function paginate(data, {page, perPage}){
+  const total = data.length;
+  const totalPages = Math.ceil(total/perPage) || 1;
+  const start = (page-1)*perPage;
+  return {items: data.slice(start, start+perPage), total, totalPages, page};
+}
+function renderPagination(targetId, total, totalPages, page, perPage, callback){
+  const el = document.getElementById(targetId);
+  if(!el) return;
+  let html = `<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-2" style="font-size:.78rem;">
+    <span class="text-muted">${Math.min((page-1)*perPage+1,total)}-${Math.min(page*perPage,total)} de ${total}</span>
+    <div>`;
+  for(let i=1; i<=totalPages; i++){
+    if(totalPages>7 && i>2 && i<totalPages-1 && Math.abs(i-page)>1){
+      if(i===3 || i===totalPages-2) html += '<span class="text-muted">…</span>';
+      continue;
+    }
+    html += `<button class="btn-modern btn-sm-modern ${i===page?'btn-primary-modern':'btn-outline-modern'} page-btn" data-p="${i}">${i}</button>`;
+  }
+  html += `</div></div>`;
+  el.innerHTML = html;
+  el.querySelectorAll('.page-btn').forEach(b=>{
+    b.addEventListener('click', ()=> callback(parseInt(b.dataset.p), perPage));
+  });
+}
+
+// ============================================================
+// HISTORIAL
+// ============================================================
+function abrirHistorial(id){
+  const c = state.causas.find(x=>x.id===id);
+  if(!c){ showToast('Causa no encontrada','danger'); return; }
+  document.getElementById('modalHistorialExp').textContent = c.numero;
+  const body = document.getElementById('modalHistorialBody');
+  const empNombre = c.empleadoAsignado ? getEmpName(c.empleadoAsignado) : 'Sin asignar';
+  const secNombre = c.secretarioId ? getSecName(c.secretarioId) : 'Sin secretario';
+  let html = `<div class="mb-2"><strong>Empleado actual:</strong> ${empNombre}</div>`;
+  html += `<div class="mb-2"><strong>Secretario:</strong> ${secNombre}</div>`;
+  if(c.modoIntervencion) html += `<div class="mb-3 p-3 bg-light rounded-3"><strong>Modo:</strong> ${c.modoIntervencion}</div>`;
+  html += `<hr /><h6>Movimientos</h6>`;
+  if(!c.historial || !c.historial.length){
+    html += '<div class="text-muted">Sin movimientos.</div>';
+  } else {
+    html += c.historial.slice().reverse().map(m=>`
+      <div style="border-bottom:1px solid var(--border);padding:.7rem 0;">
+        <div class="d-flex justify-content-between flex-wrap gap-2">
+          <strong style="font-size:.85rem;">${m.accion}</strong>
+          <span class="text-muted" style="font-size:.75rem;">${fmtDt(m.fecha)}</span>
+        </div>
+        <div style="font-size:.8rem;color:var(--muted);margin-top:4px;">
+          <i class="bi bi-person"></i> ${m.usuario} — ${m.comentario||'—'}
+        </div>
+      </div>
+    `).join('');
+  }
+  body.innerHTML = html;
+  new bootstrap.Modal(document.getElementById('modalHistorial')).show();
+}
+
+// ============================================================
+// REPORTE POR DIMENSIONES
+// ============================================================
+function calcularReportePorDimension(dimension){
+  const causas = state.causas.filter(c => esNumeroValido(c.numero));
+  const counts = {};
+  causas.forEach(c => {
+    let key = 'Sin especificar';
+    if(dimension === 'tipo') key = c.tipo || 'Sin especificar';
+    else if(dimension === 'modo') key = c.modoIntervencion || 'Sin especificar';
+    else if(dimension === 'nivel') key = 'Nivel ' + (c.nivelOperador || c.nivelSecretario || '?');
+    else if(dimension === 'empleado') key = c.empleadoAsignado ? getEmpName(c.empleadoAsignado) : 'Sin asignar';
+    else if(dimension === 'secretario') key = c.secretarioId ? getSecName(c.secretarioId) : 'Sin asignar';
+    counts[key] = (counts[key] || 0) + 1;
+  });
+  return counts;
+}
+
+function renderReporteDimension(){
+  const dim = document.getElementById('selectDimensionReporte').value;
+  const counts = calcularReportePorDimension(dim);
+  const entries = Object.entries(counts).sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0],'es'));
+  const total = entries.reduce((s, [,v]) => s + v, 0);
+
+  const labels = {
+    tipo: 'Tipo de Causa',
+    modo: 'Modo de Intervención',
+    nivel: 'Nivel',
+    empleado: 'Empleado',
+    secretario: 'Secretario'
+  };
+
+  let html = `
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h6 class="fw-bold mb-0">Reporte por ${labels[dim]}</h6>
+      <span class="badge bg-primary" style="font-size:.75rem;">Total: ${total}</span>
+    </div>
+  `;
+
+  if(entries.length === 0){
+    html += `<div class="empty-state"><i class="bi bi-inbox"></i>Sin datos para mostrar</div>`;
+  } else {
+    html += `<div style="border:1px solid var(--border);border-radius:12px;overflow:hidden;">`;
+    entries.forEach(([k,v]) => {
+      const pct = total ? ((v/total)*100).toFixed(1) : '0.0';
+      html += `
+        <div class="dim-report-row">
+          <div class="dim-report-name">${k}</div>
+          <div class="d-flex align-items-center gap-3">
+            <span class="dim-report-pct">${pct}%</span>
+            <span class="dim-report-count">${v}</span>
+          </div>
+        </div>
+      `;
+    });
+    html += `</div>`;
+    html += `
+      <div class="dim-report-total" style="margin-top:0;">
+        <span class="dim-report-name">TOTAL GENERAL</span>
+        <span class="dim-report-count">${total}</span>
+      </div>
+    `;
+  }
+
+  document.getElementById('reporteDimensionesBody').innerHTML = html;
+}
+
+function imprimirReporteDimension(){
+  const dim = document.getElementById('selectDimensionReporte').value;
+  const body = document.getElementById('reporteDimensionesBody');
+  const labels = {
+    tipo: 'Tipo de Causa',
+    modo: 'Modo de Intervención',
+    nivel: 'Nivel',
+    empleado: 'Empleado',
+    secretario: 'Secretario'
+  };
+  const now = new Date().toLocaleString('es-AR');
+  const w = window.open('','_blank');
+  if(!w){ showToast('Permita ventanas emergentes para imprimir','warning'); return; }
+  w.document.write(`
+    <html><head><title>Reporte por ${labels[dim]}</title>
+    <style>
+      body{font-family:'Plus Jakarta Sans',Arial,sans-serif;padding:24px;color:#0f172a;}
+      h3{margin:0 0 6px 0;font-size:1.2rem;font-weight:800;color:#1e1b4b;}
+      .meta{font-size:.85rem;color:#64748b;margin-bottom:20px;}
+      table{width:100%;border-collapse:collapse;font-size:12px;}
+      th,td{border:1px solid #cbd5e1;padding:8px 12px;text-align:left;}
+      th{background:#f1f5f9;font-weight:800;text-transform:uppercase;font-size:10px;letter-spacing:.5px;}
+      td.num{text-align:right;font-weight:700;}
+      tr.total{background:#eef2ff;font-weight:800;}
+      tr.total td{color:#4f46e5;}
+      @media print{ body{padding:12px;} }
+    </style>
+    </head><body>
+      <h3>Reporte Global por ${labels[dim]}</h3>
+      <div class="meta">Generado el ${now} · Defensoría Oficial Civil y Comercial 6</div>
+      ${body.innerHTML}
+    </body></html>
+  `);
+  w.document.close();
+  setTimeout(()=>w.print(), 500);
+}
+
+// ============================================================
+// LOGIN
+// ============================================================
+async function handleLogin(){
+  const op = document.getElementById('loginOperador').value;
+  const pass = document.getElementById('loginPassword').value;
+  const err = document.getElementById('loginError');
+
+  if(!op){ err.textContent='❌ Seleccione operador.'; err.style.display='block'; setTimeout(()=>err.style.display='none',2500); return; }
+  if(pass !== CONFIG.operadoresClaves[op]){ err.textContent='❌ Clave incorrecta.'; err.style.display='block'; setTimeout(()=>err.style.display='none',2500); return; }
+
+  err.style.display='none';
+  currentOperator = op;
+  document.getElementById('operadorNombre').textContent = op;
+  document.getElementById('inpOperador').innerHTML = `<option>${op}</option>`;
+  document.getElementById('loginOverlay').style.display='none';
+  document.getElementById('appWrapper').classList.add('visible');
+
+  await loadState();
+  await cargarTiposPersonalizados();
+  iniciarListenerEmpleadosAusentes();
+  render();
+  showToast(`Bienvenido/a ${op}`,'success');
+
+  refreshInterval = setInterval(async ()=>{
+    if(!document.hidden){ await loadState(); render(); }
+  }, 15*60*1000);
+}
+
+function cerrarSesion(){
+  if(refreshInterval) clearInterval(refreshInterval);
+  if(unsubscribeSecretarioConfig){ unsubscribeSecretarioConfig(); unsubscribeSecretarioConfig = null; }
+  document.getElementById('logoutAlert').classList.remove('show');
+  document.getElementById('appWrapper').classList.remove('visible');
+  document.getElementById('loginOverlay').style.display='flex';
+  document.getElementById('loginPassword').value='';
+  document.getElementById('loginOperador').value='';
+  currentOperator='';
+  state.causas=[];
+  state.ausencias=[];
+  state.empleadosAusentes=[];
+  state.empleadosCfg=[];
+  state.lastIndex=-1;
+  state.lastEmployeeIndex=-1;
+  showToast('Sesión cerrada','warning');
+}
+
+// ============================================================
+// INIT
+// ============================================================
+document.addEventListener('DOMContentLoaded', function(){
+  // Poblar selects del login
+  const selOp = document.getElementById('loginOperador');
+  CONFIG.operadores.forEach(op=>{
+    const o = document.createElement('option'); o.value = op; o.textContent = op;
+    selOp.appendChild(o);
+  });
+  // Poblar datalists
+  const tiposList = document.getElementById('tiposList');
+  CONFIG.tipos.forEach(t=>{ const o = document.createElement('option'); o.value = t; tiposList.appendChild(o); });
+  const modosList = document.getElementById('modosList');
+  CONFIG.modos.forEach(m=>{ const o = document.createElement('option'); o.value = m; modosList.appendChild(o); });
+
+  // Poblar filtros
+  const filterSec = document.getElementById('filterSecretario');
+  if(filterSec){
+    [...CONFIG.secretarios].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')).forEach(s=>{
+      const o = document.createElement('option'); o.value = s.id; o.textContent = s.nombre;
+      filterSec.appendChild(o);
+    });
+  }
+  const filterEmp = document.getElementById('filterEmpleado');
+  if(filterEmp){
+    [...CONFIG.empleados].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')).forEach(e=>{
+      const o = document.createElement('option'); o.value = e.id; o.textContent = e.nombre;
+      filterEmp.appendChild(o);
+    });
+  }
+  const filterTipo = document.getElementById('filterTipo');
+  if(filterTipo){ CONFIG.tipos.forEach(t=>{ const o = document.createElement('option'); o.value = t; o.textContent = t; filterTipo.appendChild(o); }); }
+  const filterModo = document.getElementById('filterModo');
+  if(filterModo){ CONFIG.modos.forEach(m=>{ const o = document.createElement('option'); o.value = m; o.textContent = m; filterModo.appendChild(o); }); }
+
+  // Select de ausencia de secretarios
+  const selAusSec = document.getElementById('ausenciaSecretario');
+  if(selAusSec){
+    CONFIG.secretarios.forEach(s => {
+      const o = document.createElement('option'); o.value = s.id; o.textContent = s.nombre;
+      selAusSec.appendChild(o);
+    });
+  }
+
+  // Filtros
+  ['filterSearch','filterFecha','filterSecretario','filterEmpleado','filterTipo','filterModo','filterNivel','filterFuente'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(!el) return;
+    const evt = (id === 'filterSearch' || id === 'filterFecha') ? 'input' : 'change';
+    el.addEventListener(evt, ()=>{
+      pagination.recientes.page = 1;
+      pagination.rechazados.page = 1;
+      renderRecientes();
+      renderRechazados();
+    });
+  });
+  document.getElementById('btnLimpiarFiltros').addEventListener('click', function(e){ e.stopPropagation(); limpiarFiltrosPanel(); });
+
+  // Paneles colapsables
+  document.querySelectorAll('.collapsible-panel .collapsible-header').forEach(header=>{
+    header.addEventListener('click', function(e){
+      if(e.target.closest('.btn-clear-filters')) return;
+      const panel = this.closest('.collapsible-panel');
+      panel.classList.toggle('open');
+      this.setAttribute('aria-expanded', panel.classList.contains('open') ? 'true' : 'false');
+    });
+    header.addEventListener('keydown', function(e){
+      if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); this.click(); }
+    });
+  });
+
+  // Login
+  document.getElementById('btnLogin').addEventListener('click', handleLogin);
+  document.getElementById('loginPassword').addEventListener('keypress', e=>{ if(e.key==='Enter') handleLogin(); });
+
+  // Tipo de causa
+  const inpTipo = document.getElementById('inpTipo');
+  inpTipo.addEventListener('input', toggleNuevoTipoField);
+  inpTipo.addEventListener('change', toggleNuevoTipoField);
+  inpTipo.addEventListener('input', renderPreview);
+  inpTipo.addEventListener('change', renderPreview);
+  inpTipo.addEventListener('input', refrescarCargaEquidad);
+  inpTipo.addEventListener('change', refrescarCargaEquidad);
+
+  // Guardar nuevo tipo
+  document.getElementById('btnGuardarNuevoTipo').addEventListener('click', guardarNuevoTipo);
+
+  // Cambio de acción
+  document.getElementById('inpAccion').addEventListener('change', function(){
+    const accion = this.value;
+    const camposAccion = document.getElementById('camposAccion');
+    const campoDependencia = document.getElementById('campoDependencia');
+    const rotationPreview = document.getElementById('rotationPreview');
+
+    if(accion === 'asignar' || accion === 'directo'){
+      camposAccion.style.display = 'none';
+      rotationPreview.style.display = '';
+      rotationPreview.classList.toggle('modo-directo', accion === 'directo');
+    } else {
+      camposAccion.style.display = 'block';
+      campoDependencia.style.display = accion === 'remitir' ? 'block' : 'none';
+      rotationPreview.style.display = 'none';
+    }
+  });
+
+  // Cambios manuales en la asignación
+  document.getElementById('previewEmpleado').addEventListener('change', renderPreview);
+  document.getElementById('previewSecretario').addEventListener('change', renderPreview);
+
+  // Reset de selección manual (delegado)
+  document.addEventListener('click', function(e){
+    const btn = e.target.closest('.rot-reset');
+    if(btn){
+      const selId = btn.dataset.sel;
+      const sel = document.getElementById(selId);
+      if(sel){ sel.value = ''; renderPreview(); }
+    }
+  });
+
+  // Form submit
+  document.getElementById('formIngreso').addEventListener('submit', async function(e){
+    e.preventDefault();
+
+    // Si el usuario eligió "Otro" y escribió un tipo nuevo, guardarlo primero
+    const tipoVal = document.getElementById('inpTipo').value.trim();
+    if(tipoVal === 'Otro' && document.getElementById('inpNuevoTipo').value.trim()){
+      await guardarNuevoTipo();
+    }
+
+    const num = document.getElementById('inpExpediente').value;
+    const tipo = document.getElementById('inpTipo').value.trim();
+    const obs = document.getElementById('inpObs').value.trim();
+    const nivel = document.getElementById('inpNivel').value;
+    const accion = document.getElementById('inpAccion').value;
+    const motivo = document.getElementById('inpMotivo').value.trim();
+    const dependencia = document.getElementById('inpDependencia').value.trim();
+    const modo = document.getElementById('inpModo').value.trim();
+    const fuentes = {
+      siged: document.getElementById('fuenteSiged').checked,
+      zimbra: document.getElementById('fuenteZimbra').checked,
+      deut: document.getElementById('fuenteDeut').checked
+    };
+
+    if((accion === 'devolver' || accion === 'remitir' || accion === 'rechazar') && !motivo){
+      showToast('El motivo es obligatorio para esta acción','warning');
+      return;
+    }
+    if(accion === 'remitir' && !dependencia){
+      showToast('La dependencia destino es obligatoria','warning');
+      return;
+    }
+
+    const manualEmpId = document.getElementById('previewEmpleado').value;
+    const manualSecId = document.getElementById('previewSecretario').value;
+    const manual = { empleadoId: manualEmpId || null, secretarioId: manualSecId || null };
+
+    const ok = await registrarCausa(num, tipo, obs, nivel, accion, motivo, dependencia, modo, fuentes, manual);
+    if(ok){
+      this.reset();
+      document.getElementById('nuevoTipoContainer').style.display = 'none';
+      document.getElementById('previewEmpleado').value = '';
+      document.getElementById('previewSecretario').value = '';
+      document.getElementById('camposAccion').style.display = 'none';
+      document.getElementById('campoDependencia').style.display = 'none';
+      document.getElementById('rotationPreview').classList.remove('modo-directo');
+      document.getElementById('rotationPreview').style.display = '';
+      document.getElementById('inpAccion').value = 'asignar';
+      await loadState();
+      render();
+      showToast('✅ Causa registrada correctamente','success');
+    }
+  });
+
+  // Búsqueda global
+  document.getElementById('globalSearch').addEventListener('input', function(){
+    searchTerm = this.value.trim();
+    renderRecientes();
+    renderRechazados();
+  });
+
+  // Actualizar
+  document.getElementById('btnActualizar').addEventListener('click', async function(){
+    await loadState();
+    render();
+    showToast('Datos actualizados','success');
+  });
+
+  // Reporte
+  document.getElementById('btnReporte').addEventListener('click', function(){
+    renderReporteDimension();
+    new bootstrap.Modal(document.getElementById('modalReporteDimensiones')).show();
+  });
+  document.getElementById('selectDimensionReporte').addEventListener('change', renderReporteDimension);
+  document.getElementById('btnImprimirDimension').addEventListener('click', imprimirReporteDimension);
+  document.getElementById('modalReporteDimensiones').addEventListener('shown.bs.modal', renderReporteDimension);
+
+  // Ausencias secretarios
+  document.getElementById('btnGestionAusencias').addEventListener('click', function(){
+    renderAusenciasModal();
+    new bootstrap.Modal(document.getElementById('modalAusencias')).show();
+  });
+  document.getElementById('btnAgregarAusencia').addEventListener('click', async function(){
+    const secId = document.getElementById('ausenciaSecretario').value;
+    const ini = document.getElementById('ausenciaFechaInicio').value;
+    const fin = document.getElementById('ausenciaFechaFin').value;
+    const ok = await agregarAusencia(secId, ini, fin);
+    if(ok){
+      document.getElementById('ausenciaSecretario').value = '';
+      document.getElementById('ausenciaFechaInicio').value = '';
+      document.getElementById('ausenciaFechaFin').value = '';
+      renderAusenciasModal();
+      renderSecretariosEstado();
+    }
+  });
+
+  // Ausencias empleados
+  document.getElementById('btnGestionAusenciasEmpleados').addEventListener('click', function(){
+    renderAusenciasEmpleadosModal();
+    new bootstrap.Modal(document.getElementById('modalAusenciasEmpleados')).show();
+  });
+  document.getElementById('ausenciasEmpleadosList').addEventListener('click', function(e){
+    const btn = e.target.closest('.btn-toggle-ausencia');
+    if(btn) toggleAusenciaEmpleado(btn.dataset.emp);
+  });
+
+  // Logout
+  document.getElementById('btnCerrarSesion').addEventListener('click', function(){
+    document.getElementById('logoutAlert').classList.add('show');
+  });
+  document.getElementById('btnCancelarSalida').addEventListener('click', function(){
+    document.getElementById('logoutAlert').classList.remove('show');
+  });
+  document.getElementById('btnConfirmarSalida').addEventListener('click', cerrarSesion);
+});
+
+})();
+</script>
+</body>
+</html>
