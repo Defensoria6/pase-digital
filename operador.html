@@ -439,7 +439,7 @@ tr.row-empleado-ausente td strong{color:#6b7280 !important;text-decoration:line-
             </div>
           </div>
           <div class="mt-2" style="font-size:.7rem;color:var(--muted);">
-            <i class="bi bi-info-circle"></i> Estas tablas se calculan con los pases históricos y los pases actuales. El empleado con menor carga recibe el próximo pase del tipo correspondiente. El Total suma todas las columnas. Cada columna se reparte por separado: el próximo pase de ese tipo va al empleado con menor cantidad en esa columna (celda resaltada).
+            <i class="bi bi-info-circle"></i> Estas tablas se calculan con los pases históricos y los pases actuales. El empleado con menor carga recibe el próximo pase del tipo correspondiente. El Total suma todas las columnas. Cada columna se reparte por separado y en bloques de 2 pases: cada empleado recibe 2 pases seguidos; terminado el bloque, el siguiente va al empleado disponible con menor cantidad en esa columna que no haya recibido recientemente 2 pases (en empate, al que recibió su último pase hace más tiempo). Celda resaltada = recibe el próximo pase.
           </div>
         </div>
       </div>
@@ -1172,20 +1172,69 @@ function etiquetaEquidad(tipo){
   const cat = categoriaEquidad(tipo);
   return cat === 'fc' ? `FormCEJUME ${new Date().getFullYear()}` : (EQ_ETIQUETAS[cat] || 'Total');
 }
-// Elige al empleado disponible con menor carga en la columna (categoría). 'tipoDisp' solo se usa para
-// las exclusiones por tipo; los empates se resuelven por orden alfabético.
+// ---- Reparto en BLOQUES de 2 pases ----
+// Cada empleado recibe BLOQUE_PASES pases seguidos en una categoría (N.P., N.P.V.F., Acc. Prot., Evaluación,
+// Civil y Com., Laboral y Form CEJUME). Terminado el bloque, el siguiente va al disponible con MENOR carga
+// que no haya recibido recientemente 2 pases seguidos; en empate gana quien recibió su último pase hace más tiempo.
+const BLOQUE_PASES = 2;
+// Secuencia cronológica de destinatarios por categoría (del pase más antiguo al más reciente).
+// Destinatario = empleado al que se asignó originalmente el pase. Los pases directos sin empleado no entran.
+// Form CEJUME: solo año en curso (igual que la carga).
+function calcularSecuenciasEquidad(){
+  const anio = new Date().getFullYear();
+  const seq = {};
+  EQ_CATS.forEach(k => { seq[k] = []; });
+  state.causas.forEach(c => {
+    const cat = categoriaEquidad(c.tipo);
+    if(!cat) return;
+    const d = fechaCausaEq(c);
+    if(!d) return;
+    if(cat === 'fc' && d.getFullYear() !== anio) return;
+    const emp = c.empleadoOriginal || c.empleadoAsignado || c.empleadoId;
+    if(!emp) return;
+    seq[cat].push({ emp, t: d.getTime() });
+  });
+  EQ_CATS.forEach(k => seq[k].sort((a,b) => a.t - b.t));
+  return seq;
+}
+// Último empleado que recibió pases y cuántos seguidos (racha al final de la secuencia)
+function rachaFinalEquidad(seq){
+  if(!seq.length) return { emp:null, n:0 };
+  const emp = seq[seq.length-1].emp;
+  let n = 0;
+  for(let i = seq.length-1; i >= 0 && seq[i].emp === emp; i--) n++;
+  return { emp, n };
+}
+// 'tipoDisp' solo se usa para las exclusiones por tipo.
 function getNextEmployeePorCategoria(cat, tipoDisp, etiqueta){
   const sorted = getSortedEmployees();
   const disponibles = sorted.filter(e => !empleadoNoAsignable(e.id, tipoDisp));
   if(disponibles.length === 0) return { empleado:null, position:0, total:sorted.length, sinDisponibles:true };
   const cantidades = calcularConteosEquidad()[cat];
-  let mejor = null, mejorCant = Infinity;
-  disponibles.forEach(e => {
-    const n = cantidades[e.id];
-    if(n < mejorCant){ mejor = e; mejorCant = n; }
-  });
-  return { empleado:mejor, newIndex:sorted.findIndex(e=>e.id===mejor.id), position:disponibles.findIndex(e=>e.id===mejor.id)+1, total:disponibles.length, totalGlobal:sorted.length, porTipo:true, cantidad:mejorCant, cantidades, etiqueta,
-           hint:`Menor carga: ${mejorCant} en ${etiqueta}` };
+  const seq = calcularSecuenciasEquidad()[cat];
+  const racha = rachaFinalEquidad(seq);
+  const ultimo = {};
+  seq.forEach(p => { ultimo[p.emp] = p.t; });   // fecha del último pase recibido por cada empleado
+
+  let mejor = null, nroEnBloque = 1;
+  if(racha.emp && racha.n < BLOQUE_PASES && disponibles.some(e => e.id === racha.emp)){
+    // Bloque en curso: el mismo empleado completa sus 2 pases
+    mejor = disponibles.find(e => e.id === racha.emp);
+    nroEnBloque = racha.n + 1;
+  } else {
+    // Bloque nuevo: se excluye a quien ya recibió 2 pases seguidos (los más recientes)
+    let candidatos = disponibles.filter(e => !(e.id === racha.emp && racha.n >= BLOQUE_PASES));
+    if(candidatos.length === 0) candidatos = disponibles;   // único disponible: no se deja sin asignar
+    candidatos.forEach(e => {
+      if(!mejor){ mejor = e; return; }
+      const a = cantidades[e.id], b = cantidades[mejor.id];
+      if(a < b || (a === b && (ultimo[e.id] ?? -Infinity) < (ultimo[mejor.id] ?? -Infinity))) mejor = e;
+    });
+  }
+  const cant = cantidades[mejor.id];
+  const bloqueTxt = `${nroEnBloque}.º pase de ${BLOQUE_PASES}`;
+  return { empleado:mejor, newIndex:sorted.findIndex(e=>e.id===mejor.id), position:disponibles.findIndex(e=>e.id===mejor.id)+1, total:disponibles.length, totalGlobal:sorted.length, porTipo:true, cantidad:cant, cantidades, etiqueta, nroEnBloque, bloqueTxt,
+           hint: nroEnBloque > 1 ? `Completa su bloque (${bloqueTxt}) · ${cant} en ${etiqueta}` : `Menor carga: ${cant} en ${etiqueta} · ${bloqueTxt}` };
 }
 function getNextEmployeePorTipo(tipo){
   return getNextEmployeePorCategoria(categoriaEquidad(tipo), tipo, etiquetaEquidad(tipo));
@@ -1730,10 +1779,11 @@ function renderTablasEquidad(){
     { k:'lab',  th:'Laboral',       title:'Materia Laboral (despido, accidentes de trabajo, diferencias salariales, etc.)', tipoDisp:'' }
   ];
   // Quién recibiría el próximo pase de cada columna (menor carga, entre los disponibles)
-  const proximo = {};
+  const proximo = {}, proximoTxt = {};
   colsNP.forEach(c => {
     const r = getNextEmployeePorCategoria(c.k, c.tipoDisp, c.th);
     proximo[c.k] = r.empleado ? r.empleado.id : null;
+    proximoTxt[c.k] = r.empleado ? `Recibe el próximo pase de esta columna (${r.bloqueTxt})` : '';
   });
 
   const countFC = conteos.fc;
@@ -1760,7 +1810,7 @@ function renderTablasEquidad(){
       ${filasNP.map(f => `<tr>
           <td>${f.e.nombre}${f.aus ? ' <span class="badge-bloqueado">AUSENTE</span>' : ''}</td>
           <td class="total-col">${f.total}</td>
-          ${colsNP.map(c => `<td class="${proximo[c.k] === f.e.id ? 'cell-next' : ''}"${proximo[c.k] === f.e.id ? ' title="Recibe el próximo pase de esta columna"' : ''}>${conteos[c.k][f.e.id]}</td>`).join('')}
+          ${colsNP.map(c => `<td class="${proximo[c.k] === f.e.id ? 'cell-next' : ''}"${proximo[c.k] === f.e.id ? ` title="${proximoTxt[c.k]}"` : ''}>${conteos[c.k][f.e.id]}</td>`).join('')}
         </tr>`).join('')}
       <tr class="total-row">
         <td>TOTAL</td>
@@ -1793,7 +1843,7 @@ function renderTablasEquidad(){
         const esNext = proximoFC === f.e.id;
         return `<tr class="${esNext ? 'row-next' : ''}">
           <td>${f.e.nombre}${f.aus ? ' <span class="badge-bloqueado">AUSENTE</span>' : ''}${esNext ? ' <span class="next-badge">PRÓXIMO</span>' : ''}</td>
-          <td class="total-col${esNext ? ' cell-next' : ''}"${esNext ? ' title="Recibe el próximo pase de esta columna"' : ''}>${f.fc}</td>
+          <td class="total-col${esNext ? ' cell-next' : ''}"${esNext ? ` title="Recibe el próximo pase de esta columna (${rFC.bloqueTxt})"` : ''}>${f.fc}</td>
         </tr>`;
       }).join('')}
       <tr class="total-row">
